@@ -3,12 +3,16 @@
 Changes of the standard, the tools and the bundled cars. The standard has its own number (`spec`); this file
 lists what changed within it.
 
-## Unreleased
+## 1.2.0 – 2026-12-04
+
+Two new bundled cars, contributed in pull requests #1 and #2. The standard is unchanged (spec 1).
 
 - Car `tc10-gt-coupe`: a long-hood endurance GT coupe with a fastback roof, a high wing on swan-neck mounts, and
   the livery "Royal lattice", with its generator scripts. The standard is unchanged (spec 1).
 - Car `tc10-gt-notchback`: a GT3 notchback coupe with an upright cabin, a short trunk, a high wing on swan-neck
   mounts, and the livery "Fluo chevron", with its generator scripts. The standard is unchanged (spec 1).
+- Godot `.import` files of both new cars for the mount at `res://cars/`: mipmaps on the livery and the window
+  mask, none on the numbers, the same as the other cars.
 
 ## 1.1.0 – 2026-12-02
 
