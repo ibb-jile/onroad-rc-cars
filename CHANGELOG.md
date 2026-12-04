@@ -7,6 +7,8 @@ lists what changed within it.
 
 - Car `tc10-gt-coupe`: a long-hood endurance GT coupe with a fastback roof, a high wing on swan-neck mounts, and
   the livery "Royal lattice", with its generator scripts. The standard is unchanged (spec 1).
+- Car `tc10-gt-notchback`: a GT3 notchback coupe with an upright cabin, a short trunk, a high wing on swan-neck
+  mounts, and the livery "Fluo chevron", with its generator scripts. The standard is unchanged (spec 1).
 
 ## 1.1.0 – 2026-12-02
 
