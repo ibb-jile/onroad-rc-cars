@@ -1,0 +1,47 @@
+{
+  "spec": 1,
+  "id": "tc10-supersport",
+  "name": {
+    "en": "Supersport coupe",
+    "cs": "Supersportovní kupé"
+  },
+  "description": {
+    "en": "A mid-engine supersport coupe with a low nose, a teardrop cabin set far forward, and a tall wing with long end plates."
+  },
+  "version": "1.0.0",
+  "class": "tc10",
+  "author": "Jiří Leták",
+  "license": "CC-BY-4.0",
+  "preview": "preview.jpg",
+  "models": {
+    "body": "body.glb",
+    "wheel": "wheel.glb"
+  },
+  "windows": "windows.png",
+  "shell_center": [
+    0.0,
+    -0.005,
+    0.12
+  ],
+  "liveries": [
+    {
+      "id": "default",
+      "name": {
+        "en": "Rainbow tail",
+        "cs": "Duhová záď"
+      },
+      "file": "liveries/default.png",
+      "numbers": {
+        "atlas": "numbers.png",
+        "side": [
+          1234,
+          200
+        ],
+        "top": [
+          912,
+          400
+        ]
+      }
+    }
+  ]
+}
