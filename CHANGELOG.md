@@ -3,12 +3,12 @@
 Changes of the standard, the tools and the bundled cars. The standard has its own number (`spec`); this file
 lists what changed within it.
 
-## Unreleased
+## 1.3.0 – 2026-12-09
 
 One new bundled car. The standard is unchanged (spec 1).
 
-- Car `tc10-supersport`: a mid-engine supersport coupe with a low nose, a teardrop cabin set far forward and a tall
-  wing with long end plates on green mounts, and the livery "Rainbow tail", with its generator scripts.
+- Car `tc10-supersport`: a mid-engine supersport coupe with a flat front lip, a teardrop cabin set far forward and
+  a full-width wing on two green posts, and the livery "Rainbow tail", with its generator scripts.
   `make_livery.py` of this car reads `body.glb` and needs NumPy besides Pillow.
 
 ## 1.2.0 – 2026-12-04
