@@ -44,6 +44,7 @@ BOX_FRONT, BOX_LEN, BOX_W, BOX_H = BOX['front'], BOX['length'], BOX['width'], BO
 ATLAS_W, ATLAS_H = CLASS['livery_atlas']
 GROUND = CLASS['ground']
 LIVERY = MANIFEST['liveries'][0]
+NOSE, TAIL = 0.0715, -0.317      # front face of the painted nose and the tail (make_body.py)
 BODY_PATH = os.path.join(PKG, MANIFEST['models']['body'])
 def out_path(rel):
     p = os.path.join(OUTDIR, rel)
@@ -330,11 +331,31 @@ def smoothstep(a, b, x):
     t = min(1.0, max(0.0, (x - a) / (b - a)))
     return t * t * (3 - 2 * t)
 
-# bottom of the windows and the roof edge (half widths) along the cabin, from make_body.py
-CAB_BASE = curve([(-0.25, 0.0495), (-0.215, 0.058), (-0.17, 0.0675), (-0.12, 0.0725), (-0.07, 0.0720),
-                  (-0.03, 0.0625), (0.0, 0.0555), (0.014, 0.0505)])
+# the cabin, copied from make_body.py: beltline and roof height, bottom of the windows and the roof edge (half widths)
+H_SHOULDER = curve([(TAIL, 0.0480), (-0.314, 0.0510), (-0.308, 0.0575), (-0.300, 0.0630), (-0.285, 0.0750),
+                    (-0.240, 0.0752), (-0.215, 0.0750), (-0.200, 0.0744), (-0.180, 0.0734), (-0.160, 0.0720),
+                    (-0.140, 0.0708), (-0.120, 0.0703), (-0.100, 0.0707), (-0.080, 0.0713), (-0.060, 0.0720),
+                    (-0.040, 0.0738), (-0.030, 0.0752), (-0.014, 0.0750), (0.0015, 0.0745), (0.0167, 0.0728),
+                    (0.0319, 0.0680), (0.0395, 0.0624), (0.0471, 0.0567), (0.0523, 0.0520), (0.057, 0.0455),
+                    (0.064, 0.0335), (NOSE, 0.0215)])
+H_CENTER = curve([(TAIL, 0.0475), (-0.314, 0.0500), (-0.308, 0.0565), (-0.300, 0.0620), (-0.285, 0.0740),
+                  (-0.255, 0.0745), (-0.236, 0.0764), (-0.220, 0.0788), (-0.200, 0.0858), (-0.180, 0.0943),
+                  (-0.160, 0.1012), (-0.140, 0.1072), (-0.120, 0.1103), (-0.097, 0.1052), (-0.075, 0.0978),
+                  (-0.052, 0.0892), (-0.029, 0.0793), (-0.010, 0.0740), (0.0167, 0.0720), (0.0319, 0.0705),
+                  (0.0395, 0.0665), (0.0471, 0.0612), (0.0523, 0.0564), (0.057, 0.0507), (0.064, 0.0385),
+                  (NOSE, 0.0225)])                                          # hood, windshield, roof, deck, tail
+CAB_BASE_OLD = curve([(-0.25, 0.0495), (-0.215, 0.058), (-0.17, 0.0675), (-0.12, 0.0725), (-0.07, 0.0720),
+                  (-0.03, 0.0625), (0.0, 0.0555), (0.014, 0.0505)])         # bottom of the windows (half width)
 CAB_ROOF = curve([(-0.25, 0.0285), (-0.22, 0.0345), (-0.17, 0.0445), (-0.12, 0.0495), (-0.07, 0.0505),
                   (-0.03, 0.0500), (0.0, 0.0440), (0.014, 0.040)])
+
+SIDE_GLASS = math.tan(math.radians(23.0))    # side windows lean 23 degrees from the vertical
+
+def CAB_BASE(y):         # half width at the bottom of the side windows: the glass is as steep as SIDE_GLASS says
+    dz = max(0.014, H_CENTER(y) - 0.008 - (H_SHOULDER(y) + 0.002))
+    new = CAB_ROOF(y) + 0.0045 + SIDE_GLASS * dz
+    t = smoothstep(-0.020, -0.070, y)                  # the windshield keeps its old width
+    return CAB_BASE_OLD(y) + t * (new - CAB_BASE_OLD(y))
 
 # the rainbow: a function of the position on the car. t = distance from the center P0 on the tail (low points count more)
 RAINBOW_CENTER = (0.0, -0.300, 0.030)
@@ -344,9 +365,9 @@ LENGTH_WEIGHT = 1.25            # distances along the car count a bit more than 
 # border of the rainbow: on the sides along the height z -> y (behind the front arch, rising toward the rear, ends at the
 # shoulder); seen from above along the half width |x| -> y (around the foot of the C pillar, behind the rear window)
 SIDE_BORDER = tabulate(curve([(-0.0235, -0.0285), (-0.011, -0.037), (-0.004, -0.075), (0.008, -0.120), (0.025, -0.166),
-                              (0.037, -0.196), (0.042, -0.211)]), -0.05, 0.042)
+                              (0.034, -0.196), (0.0385, -0.211)]), -0.05, 0.0385)
 PLAN_BORDER = tabulate(curve([(0.0, -0.243), (0.03, -0.240), (0.06, -0.225), (0.081, -0.2125), (0.09, -0.211), (0.12, -0.211)]), 0.0, 0.12)
-SHOULDER_Z = 0.042              # above this height the border of a side view follows the plan curve
+SHOULDER_Z = 0.0385              # above this height the border of a side view follows the plan curve
 
 def rainbow_color(P):
     d = np.sqrt((P[..., 0] - RAINBOW_CENTER[0]) ** 2 + (LENGTH_WEIGHT * (P[..., 1] - RAINBOW_CENTER[1])) ** 2 + (P[..., 2] - RAINBOW_CENTER[2]) ** 2)
@@ -412,7 +433,7 @@ def check_single_view(plane, art, what):
     for name, left, top, mask in art.ink_masks():
         m = np.asarray(mask) > 100
         found = {}
-        for k in ('left', 'top', 'front', 'rear'):
+        for k in (('left',) if plane.name == 'side' else ('top', 'front', 'rear')):
             u, v = plane.uv(MAPS[k])
             cx, cy = np.floor(u * K).astype(int) - left, np.floor((plane.h - v) * K).astype(int) - top
             ok = (cx >= 0) & (cx < m.shape[1]) & (cy >= 0) & (cy < m.shape[0]) & COVERED[k]
@@ -421,6 +442,8 @@ def check_single_view(plane, art, what):
             idx = np.nonzero(ok)
             hit = int(m[cy[idx], cx[idx]].sum())
             if hit: found[k] = hit
+        if plane.name == 'side' and found.get('left', 0) < 0.97 * int(m.sum()):
+            sys.exit(f'ERROR: the text "{name}" ({what}) leaves the side view (it crosses the shoulder or the arch edge). Move it.')
         if len(found) > 1 and sorted(found.values())[-2] > 12:
             sys.exit(f'ERROR: the text "{name}" ({what}) crosses a seam between views of the atlas: {found} pixels per view. Move it.')
 
@@ -482,33 +505,32 @@ def top_art():
         a.poly([p_top(xi + nx, yi + ny), p_top(xo + nx, yo + ny), p_top(xo - nx, yo - ny), p_top(xi - nx, yi - ny)], BLACK)
     # small red lettering on the hood, readable from the front
     a.label(p_top(0.0, 0.0330), 'TC 1/10', 0.0045, RED, b'Bold', width_m=0.026, tracking=0.10, angle=-90)
-    # headlights: narrow slanted dark wedges with a white daytime running line; outer end higher (more to the rear), inner end lower
-    for s in (1, -1):
-        def P(pts, col): a.poly([p_top(s * x, y) for x, y in pts], col)
-        P([(0.0880, 0.0200), (0.0880, 0.0335), (0.0570, 0.0590), (0.0570, 0.0500)], (20, 22, 26))
-        P([(0.0860, 0.0208), (0.0860, 0.0228), (0.0595, 0.0512), (0.0595, 0.0494)], (232, 238, 246))   # running light along the rear edge
     return a
 
-# --- front plane: grille with a fine mesh, side openings, name above the grille ---------------------------------------------------
+# --- front plane: grille with a fine mesh, side openings, headlights, name above the grille ---------------------------------------
 def front_art():
     a = FRONT.art()
-    grille = [(-0.0435, 0.0065), (0.0435, 0.0065), (0.0395, -0.0085), (-0.0395, -0.0085)]
+    grille = [(-0.0440, 0.0025), (0.0440, 0.0025), (0.0400, -0.0125), (-0.0400, -0.0125)]
     a.poly([p_front(x, z) for x, z in grille], BLACK)
     # mesh: two sets of diagonal lines inside the grille (drawn into a separate layer and cut to the grille)
     mesh = Image.new('RGBA', a.im.size, (0, 0, 0, 0)); md = ImageDraw.Draw(mesh)
     pitch = 0.0030
     for i in range(-30, 31):
         for sg in (1, -1):
-            x0, z0 = i * pitch, -0.0085
-            x1, z1 = x0 + sg * 0.0150, z0 + 0.0150
-            md.line([a.px(p_front(x0, z0)), a.px(p_front(x1, z1))], fill=(52, 54, 60, 255), width=max(1, int(0.00045 * K * SS)))
+            x0, z0 = i * pitch, -0.0125
+            md.line([a.px(p_front(x0, z0)), a.px(p_front(x0 + sg * 0.0150, z0 + 0.0150))], fill=(52, 54, 60, 255), width=max(1, int(0.00045 * K * SS)))
     inner = Image.new('L', a.im.size, 0)
-    ImageDraw.Draw(inner).polygon([a.px(p_front(x * 0.93, z * 0.80 + 0.0005)) for x, z in grille], fill=255)
+    ImageDraw.Draw(inner).polygon([a.px(p_front(x * 0.94, z * 0.86 - 0.0005)) for x, z in grille], fill=255)
     a.im.alpha_composite(Image.composite(mesh, Image.new('RGBA', a.im.size, (0, 0, 0, 0)), inner))
-    for s in (1, -1):    # openings at the sides of the nose
-        a.poly([p_front(s * x, z) for x, z in ((0.0560, -0.0085), (0.0820, -0.0085), (0.0820, 0.0000), (0.0560, 0.0045))], BLACK)
-    # the name sits above the grille, entirely on the top view of the nose (the front view reaches up to z = 0.015 there)
-    a.paste(line_image([('ONROAD', BLACK), ('RC', RED)], 0.0080, 0.0040, b'Black', width_m=0.060), p_front(0.0, 0.0200), italic=0.10, name='ONROAD RC (nose)')
+    for s in (1, -1):
+        def P(pts, col): a.poly([p_front(s * x, z) for x, z in pts], col)
+        P([(0.0560, -0.0125), (0.0820, -0.0125), (0.0820, -0.0030), (0.0560, -0.0010)], BLACK)       # openings at the sides of the nose
+        # headlight: a narrow angular housing, black frame, dark glass, white running-light line along the upper edge
+        P([(0.0500, 0.0030), (0.0880, 0.0150), (0.0880, 0.0235), (0.0500, 0.0100)], BLACK)
+        P([(0.0525, 0.0045), (0.0860, 0.0160), (0.0860, 0.0205), (0.0525, 0.0085)], (34, 38, 46))
+        P([(0.0530, 0.0072), (0.0860, 0.0185), (0.0860, 0.0200), (0.0530, 0.0086)], (240, 244, 250))
+    # the name sits above the grille, entirely on the front face of the nose (it reaches up to z = 0.0145 there)
+    a.paste(line_image([('ONROAD', BLACK), ('RC', RED)], 0.0070, 0.0035, b'Black', width_m=0.056), p_front(0.0, 0.0098), italic=0.10, name='ONROAD RC (nose)')
     return a
 
 # --- rear plane: tail lights, vents at the bottom, name -------------------------------------------------------------------------
@@ -552,6 +574,11 @@ for plane, ink, c, what in ((SIDE, side_ink_l, SIDE_PLATE, 'plate on the side'),
 
 stamp(SIDE, SIDE_LEFT, PLANE_VIEWS['side'], hole=HOLE_LEFT)
 stamp(SIDE, SIDE_RIGHT, ['right'], hole=HOLE_RIGHT)
+# the pressed-in door has a ledge under the beltline whose normals point up: its pixels are read from the top view; the lettering
+# and the plate continue over it from the side plane (otherwise a thin white line cuts through them)
+LEDGE = lambda P: (np.abs(P[..., 0]) > 0.070) & (P[..., 2] < 0.0345) & (P[..., 2] > -0.012)
+stamp(SIDE, SIDE_LEFT, ['top'], hole=HOLE_LEFT, gate=lambda P: LEDGE(P) & (P[..., 0] < 0))
+stamp(SIDE, SIDE_RIGHT, ['top'], hole=HOLE_RIGHT, gate=lambda P: LEDGE(P) & (P[..., 0] > 0))
 stamp(TOP, TOP_ART, PLANE_VIEWS['top'], hole=HOLE_TOP, gate=GATES['top'])
 stamp(FRONT, FRONT_ART, PLANE_VIEWS['front'], gate=GATES['front'])
 stamp(REAR, REAR_ART, PLANE_VIEWS['rear'], gate=GATES['rear'])
@@ -559,17 +586,18 @@ stamp(REAR, REAR_ART, PLANE_VIEWS['rear'], gate=GATES['rear'])
 # --- window mask (SPEC.md 6.4): red = glass, green = glass and the dark frame around it; drawn in the top plane ---------------------
 WS_FRONT, WS_BACK = 0.000, -0.073              # windshield: y of its lower and upper edge (above it a black stripe of paint)
 RW_FRONT, RW_BACK = -0.172, -0.236             # rear window
-RW_HALF = (0.0500, 0.0375)                      # half width of the rear window at its front and at its rear edge
-SW_FRONT, SW_TIP = -0.029, -0.225              # side window: from the foot of the A pillar to the tip behind the B pillar
+RW_HALF = (0.0465, 0.0335)                      # half width of the rear window at its front and at its rear edge
+SW_FRONT, SW_TIP = -0.040, -0.218              # side window: from the foot of the A pillar to the tip behind the B pillar
 BPILLAR_Y, BPILLAR_W = -0.139, 0.003            # B pillar: dark only (green channel)
-def windshield_half(y): return min(CAB_BASE(y) - 0.009, CAB_ROOF(y) + 0.0005)
+def windshield_half(y): return min(CAB_BASE(y) - 0.009, CAB_ROOF(y) - 0.0015)
+def rear_half(y): return min(RW_HALF[0] + (RW_HALF[1] - RW_HALF[0]) * (y - RW_FRONT) / (RW_BACK - RW_FRONT), CAB_BASE(y) - 0.0095)
 def side_window_depth(y):
     """Width in plan of the side window (from the beltline toward the roof): a long teardrop."""
     s = (SW_FRONT - y) / (SW_FRONT - SW_TIP)
     if s <= 0 or s >= 1: return 0.0
     rise = smoothstep(0.0, 0.30, s) ** 0.8
     fall = 1 - max(0.0, (s - 0.60) / 0.40) ** 1.5
-    return (CAB_BASE(y) - CAB_ROOF(y) - 0.007) * rise * fall
+    return (CAB_BASE(y) - CAB_ROOF(y) - 0.0055) * rise * fall
 
 def windows():
     a = TOP.art()
@@ -578,7 +606,7 @@ def windows():
     ys = [WS_FRONT + (WS_BACK - WS_FRONT) * k / n for k in range(n + 1)]
     a.poly([p_top(windshield_half(y), y) for y in ys] + [p_top(-windshield_half(y), y) for y in reversed(ys)], W)
     ys = [RW_FRONT + (RW_BACK - RW_FRONT) * k / n for k in range(n + 1)]
-    rw = lambda y: RW_HALF[0] + (RW_HALF[1] - RW_HALF[0]) * (y - RW_FRONT) / (RW_BACK - RW_FRONT)
+    rw = rear_half
     a.poly([p_top(rw(y), y) for y in ys] + [p_top(-rw(y), y) for y in reversed(ys)], W)
     ys = [SW_FRONT + (SW_TIP - SW_FRONT) * k / 96 for k in range(97)]
     for s in (1, -1):

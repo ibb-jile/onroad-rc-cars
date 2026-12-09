@@ -17,8 +17,8 @@ in SPEC.md 6.4.
 Preview: <preview>_side/_front/_rear/_top.png (side and top are orthographic, 1 px of the side view = 0.377 mm).
 
 Objects of the body file:
-  Shell        painted shell (materials Paint and Glass), identity transform
-  Wing         wing blade (Paint2), WingPlateL and WingPlateR: its large end plates (Paint2)
+  Shell        painted shell with the front lip (materials Paint and Glass), identity transform
+  Wing         wing blade (Paint2), WingPlateL and WingPlateR: its small end plates (Paint2)
   WingMounts   the two wide posts that carry the wing (own material MountGreen)
   Chassis      hardware under the shell (hidden on ghost cars, SPEC.md 5.3)
 
@@ -26,12 +26,13 @@ The mesh parameter is an integer n (default 15) that sets the number of lengthwi
 (52 + n mod 7) and nudges the half width by n x 10 um. A different value gives a slightly different tessellation
 of the same shape. The default reproduces the published model.
 
-Shape: a mid-engine supersport coupe. A long, low, blunt nose with a protruding front lip in body color, bulged
-front fenders with a slightly lower hood between them, the cabin moved far forward (a very raked windshield, a
-smooth arch of a roof, steeply inclined teardrop side windows), a fastback rear window, a short rear deck with a
-shallow trough between higher flanks, big rear fenders, a high tail that is cut out at the bottom, and a wide
-full-span wing with large end plates on two wide posts. Two body posts stand out of the hood and two out of the
-rear deck.
+Shape: a mid-engine supersport coupe. A long, low, wedge-shaped nose over a flat front lip in body color (the lowest
+and foremost part of the car, 3 mm thick), bulged front fenders with a slightly lower hood between them, the cabin moved
+far forward (a very raked windshield, a smooth arch of a roof, tall side windows that lean 23 degrees from the
+vertical above a lowered beltline), a long fastback rear window, a short rear deck with a shallow trough between
+higher flanks, big rear fenders, a high tail that is cut out at the bottom, and a small, nearly flat full-span wing with
+small end plates on two wide posts. Two body posts stand out of the hood and two out of the rear deck. A flat black
+wall behind every tire fills the gap between the tire and the arch cut.
 """
 import bpy, bmesh, math, sys, bisect
 from mathutils import Vector
@@ -58,7 +59,8 @@ GROUND = CLASS['ground']          # z of the ground (the wheel center is at 0)
 # same shape
 MESH_PARAM = int(argv[2]) if len(argv) > 2 else 15
 HALF_W = 0.0970 + 1e-5 * MESH_PARAM   # half width across the fenders
-NOSE, TAIL = 0.077, -0.317
+NOSE, TAIL = 0.0715, -0.317          # NOSE = the front face of the painted nose; the lip sticks out 8.5 mm ahead of it
+LIP_FRONT = 0.080
 
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
@@ -118,22 +120,32 @@ H_BOTTOM = curve([(TAIL, 0.023), (-0.300, 0.023), (-0.288, 0.010), (0.045, 0.010
 H_CREASE = curve([(TAIL, 0.038), (-0.305, 0.046), (-0.285, 0.056), (-0.257, 0.058), (-0.215, 0.056), (-0.050, 0.041), (0.0, 0.035),
                   (0.045, 0.030), (NOSE, 0.0165)])                         # character line = widest place
 # fender edge / beltline: bulged fenders over both axles, the beltline rises slowly toward the rear
-H_SHOULDER = curve([(TAIL, 0.0480), (-0.314, 0.0510), (-0.308, 0.0575), (-0.300, 0.0630), (-0.285, 0.0745),
-                    (-0.257, 0.0745), (-0.226, 0.0795), (-0.19, 0.0815), (-0.12, 0.0775), (-0.06, 0.0745),
-                    (-0.03, 0.0745), (-0.014, 0.0750), (0.0015, 0.0745), (0.0167, 0.0728), (0.0319, 0.0680),
-                    (0.0395, 0.0624), (0.0471, 0.0567), (0.0523, 0.0520), (0.057, 0.0455), (0.064, 0.0340),
-                    (0.0705, 0.0260), (NOSE, 0.0225)])
+H_SHOULDER = curve([(TAIL, 0.0480), (-0.314, 0.0510), (-0.308, 0.0575), (-0.300, 0.0630), (-0.285, 0.0750),
+                    (-0.240, 0.0752), (-0.215, 0.0750), (-0.200, 0.0744), (-0.180, 0.0734), (-0.160, 0.0720),
+                    (-0.140, 0.0708), (-0.120, 0.0703), (-0.100, 0.0707), (-0.080, 0.0713), (-0.060, 0.0720),
+                    (-0.040, 0.0738), (-0.030, 0.0752), (-0.014, 0.0750), (0.0015, 0.0745), (0.0167, 0.0728),
+                    (0.0319, 0.0680), (0.0395, 0.0624), (0.0471, 0.0567), (0.0523, 0.0520), (0.057, 0.0455),
+                    (0.064, 0.0335), (NOSE, 0.0215)])
+# (in the doors the beltline dips to the lower edge of the side windows measured on the side photos)
 # center: a very raked windshield, a smooth arch of a roof, a fastback rear window, a short deck, a high tail
-H_CENTER = curve([(TAIL, 0.0475), (-0.314, 0.0500), (-0.308, 0.0565), (-0.300, 0.0620), (-0.285, 0.0735),
-                  (-0.250, 0.0735), (-0.226, 0.0775), (-0.211, 0.0815), (-0.188, 0.0885), (-0.166, 0.0975),
-                  (-0.143, 0.1060), (-0.120, 0.1095), (-0.097, 0.1045), (-0.075, 0.0975), (-0.052, 0.0890),
-                  (-0.029, 0.0795), (-0.010, 0.0735), (0.0167, 0.0720), (0.0319, 0.0705), (0.0395, 0.0665),
-                  (0.0471, 0.0612), (0.0523, 0.0564), (0.057, 0.0507), (0.064, 0.040), (0.0705, 0.0315),
-                  (NOSE, 0.0235)])                                          # hood, windshield, roof, deck, tail
-CAB_BASE = curve([(-0.25, 0.0495), (-0.215, 0.058), (-0.17, 0.0675), (-0.12, 0.0725), (-0.07, 0.0720),
+H_CENTER = curve([(TAIL, 0.0475), (-0.314, 0.0500), (-0.308, 0.0565), (-0.300, 0.0620), (-0.285, 0.0740),
+                  (-0.255, 0.0745), (-0.236, 0.0764), (-0.220, 0.0788), (-0.200, 0.0858), (-0.180, 0.0943),
+                  (-0.160, 0.1012), (-0.140, 0.1072), (-0.120, 0.1103), (-0.097, 0.1052), (-0.075, 0.0978),
+                  (-0.052, 0.0892), (-0.029, 0.0793), (-0.010, 0.0740), (0.0167, 0.0720), (0.0319, 0.0705),
+                  (0.0395, 0.0665), (0.0471, 0.0612), (0.0523, 0.0564), (0.057, 0.0507), (0.064, 0.0385),
+                  (NOSE, 0.0225)])                                          # hood, windshield, roof, deck, tail
+CAB_BASE_OLD = curve([(-0.25, 0.0495), (-0.215, 0.058), (-0.17, 0.0675), (-0.12, 0.0725), (-0.07, 0.0720),
                   (-0.03, 0.0625), (0.0, 0.0555), (0.014, 0.0505)])         # bottom of the windows (half width)
 CAB_ROOF = curve([(-0.25, 0.0285), (-0.22, 0.0345), (-0.17, 0.0445), (-0.12, 0.0495), (-0.07, 0.0505),
                   (-0.03, 0.0500), (0.0, 0.0440), (0.014, 0.040)])          # roof edge (half width)
+
+SIDE_GLASS = math.tan(math.radians(23.0))    # side windows lean 23 degrees from the vertical
+
+def cab_base(y):         # half width at the bottom of the side windows: the glass is as steep as SIDE_GLASS says
+    dz = max(0.014, H_CENTER(y) - 0.008 - (H_SHOULDER(y) + 0.002))
+    new = CAB_ROOF(y) + 0.0045 + SIDE_GLASS * dz
+    t = smoothstep(-0.020, -0.070, y)                  # the windshield keeps its old width
+    return CAB_BASE_OLD(y) + t * (new - CAB_BASE_OLD(y))
 
 def canopy(y):           # 0 hood/tail, 1 cabin
     return smoothstep(0.004, -0.040, y) * (1 - smoothstep(-0.215, -0.248, y))
@@ -150,7 +162,7 @@ def door(y):             # 1 on the doors between the arches (pressed-in side), 
 def plan_w(y):           # plan view at the character line: fenders over the wheels, a narrower waist, a blunt nose, a square tail
     w = HALF_W - WAIST + WAIST * max(bump(y, 0.0, 0.075), bump(y, -WHEELBASE, 0.075))   # fenders stand out of the narrower waist
     if y > 0.010:
-        t = min(1.0, (y - 0.010) / (NOSE - 0.010)); w *= (1 - (0.97 * t) ** 2.3) ** (1 / 2.3)    # ends in a flat nose face
+        t = min(1.0, (y - 0.010) / (NOSE - 0.010)); w *= (1 - (0.985 * t) ** 3.2) ** (1 / 3.2)    # ends in a wide flat nose face
     if y < -0.292:
         t = min(1.0, (-0.292 - y) / (-0.292 - TAIL)); w *= (1 - (0.985 * t) ** 5) ** (1 / 5)      # ends in a flat tail face
     return w
@@ -175,9 +187,10 @@ def profile(y):
     hood = [(0.80 * w, hs + 0.0015 * s), (0.62 * w, hs + 0.30 * (hm - hs)), (0.44 * w, hs + 0.80 * (hm - hs)),
             (0.25 * w, hm + 0.0008 * s), (0.0, hm)]
     # cabin: bottom of the window (5), bulged side window (6), top edge of the window (7), roof rail (8), center (9)
-    cb, cr = CAB_BASE(y), CAB_ROOF(y)
-    cab = [(cb, hs + 0.002), (cb - 0.55 * (cb - cr) + 0.002, hs + 0.50 * (hm - hs)), (cr + 0.0045, hm - 0.0080),
-           (cr, hm - 0.0050), (0.0, hm)]
+    cb, cr = cab_base(y), CAB_ROOF(y)
+    dh = hm - hs                          # where the roof is low (the rear window) the upper points stay above the middle one
+    cab = [(cb, hs + 0.002), (cb - 0.55 * (cb - cr) + 0.002, hs + 0.50 * dh), (cr + 0.0045, hm - min(0.0080, 0.25 * dh)),
+           (cr, hm - min(0.0050, 0.15 * dh)), (0.0, hm)]
     inner = [(a[0] + g * (b[0] - a[0]), a[1] + g * (b[1] - a[1])) for a, b in zip(hood, cab)]
     return [(x, GROUND + h) for x, h in side + inner]
 
@@ -287,6 +300,51 @@ for ARCH_VERTS in (48, 50, 64, 52, 56, 60):
     bpy.data.meshes.remove(failed_mesh)
 else:
     sys.exit('ERROR: no arch cutter tessellation gave clean wheel arches')
+
+def build_lip():
+    """Front lip: a flat 3 mm strip in body color that is the lowest and foremost part of the car. It sticks out of the
+    nose face to LIP_FRONT and a little to the sides; its top slopes down toward the rim (20 degrees), which also
+    keeps the top face "outside" for the inside test of SPEC 6.5. Returns a mesh object with the shell's materials."""
+    zb, zt = GROUND + 0.0085, GROUND + 0.0115
+    rr, c = 0.018, (0.072, LIP_FRONT - 0.018)
+    right = [(0.0795, 0.030), (0.0840, 0.040), (0.0875, 0.050)]
+    right += [(c[0] + rr * math.cos(math.radians(a)), c[1] + rr * math.sin(math.radians(a))) for a in range(0, 90, 15)]
+    outer = right + [(0.0, LIP_FRONT)] + [(-x, y) for x, y in reversed(right)]
+    # the path runs counterclockwise seen from above (rear right, front, rear left); the outward normal is (dy, -dx)
+    n = len(outer)
+    bm = bmesh.new()
+    P_t, P_b, Q_t, Q_b = [], [], [], []
+    for i, (x, y) in enumerate(outer):
+        a, b = outer[max(i - 1, 0)], outer[min(i + 1, n - 1)]
+        tx, ty = b[0] - a[0], b[1] - a[1]; l = math.hypot(tx, ty)
+        nx, ny = ty / l, -tx / l
+        d = 0.005 + 0.011 * smoothstep(0.030, 0.045, y)
+        qx, qy = x - nx * d, y - ny * d
+        P_t.append(bm.verts.new((x, y, zt))); P_b.append(bm.verts.new((x, y, zb)))
+        Q_t.append(bm.verts.new((qx, qy, zt + d * math.tan(math.radians(20))))); Q_b.append(bm.verts.new((qx, qy, zb)))
+    for i in range(n - 1):
+        k = i + 1
+        bm.faces.new((P_t[i], P_t[k], Q_t[k], Q_t[i])); bm.faces.new((P_b[k], P_b[i], Q_b[i], Q_b[k]))
+        bm.faces.new((P_b[i], P_b[k], P_t[k], P_t[i])); bm.faces.new((Q_t[i], Q_t[k], Q_b[k], Q_b[i]))
+    bm.faces.new((P_b[0], P_t[0], Q_t[0], Q_b[0])); bm.faces.new((P_t[-1], P_b[-1], Q_b[-1], Q_t[-1]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new('Lip'); bm.to_mesh(me); bm.free()
+    for name in SHELL_MATERIALS: me.materials.append(M[name])
+    for p in me.polygons: p.use_smooth = False
+    ob = bpy.data.objects.new('Lip', me); bpy.context.collection.objects.link(ob)
+    return ob
+
+# bake the modifiers of the shell and add the lip to the same mesh: one painted object 'Shell' (identity transform)
+bpy.ops.object.select_all(action='DESELECT')
+SHELL.select_set(True); bpy.context.view_layer.objects.active = SHELL
+bpy.ops.object.convert(target='MESH')
+LIP = build_lip()
+bpy.ops.object.select_all(action='DESELECT')
+LIP.select_set(True); SHELL.select_set(True); bpy.context.view_layer.objects.active = SHELL
+bpy.ops.object.join()
+SHELL = bpy.context.active_object; SHELL.name = 'Shell'; SHELL.data.name = 'Shell'
+bpy.context.view_layer.update()
+print('SHELL triangles about', sum(len(p.vertices) - 2 for p in SHELL.data.polygons))
 SHELL_TREE = BVHTree.FromObject(SHELL, bpy.context.evaluated_depsgraph_get())
 
 def shell_top(x, y):
@@ -379,6 +437,25 @@ def build_chassis():
     P.append(box('EscFan', (0.026, -0.128, zc + 0.024), (0.026, 0.026, 0.006), 'Alu'))
     P.append(box('Servo', (0.022, -0.052, zc + 0.014), (0.021, 0.041, 0.024), 'Black'))
     P.append(box('Receiver', (0.026, -0.090, zc + 0.008), (0.026, 0.024, 0.012), 'Anod'))
+    # dark wheel-well walls: two flat black rings per wheel (one just inside the side wall of the shell, one deeper)
+    # fill the gap between the tire and the arch cut, so that the gap shows a dark wall and not the inside of the
+    # shell (light gray when lit)
+    for ya in (0.0, -WHEELBASE):
+        for sx in (1, -1):
+            for xr, r0 in ((0.0655, 0.028), (0.0850, 0.0322)):
+                bm = bmesh.new()
+                r1, steps = 0.0368, 72
+                a0 = math.asin(-0.0215 / r1)                                    # the ring stops at the bottom edge of the shell
+                ring = []
+                for k in range(steps + 1):
+                    an = a0 + (math.pi - 2 * a0) * k / steps
+                    ring.append([bm.verts.new((sx * xr, ya + r * math.cos(an), r * math.sin(an))) for r in (r0, r1)])
+                for k in range(steps):
+                    bm.faces.new((ring[k][0], ring[k][1], ring[k + 1][1], ring[k + 1][0]))
+                bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+                for f in bm.faces:                                              # face outward (away from the center line)
+                    if f.normal.x * sx < 0: f.normal_flip()
+                P.append(finish(bm, f'WellWall{ya:.2f}{sx}{xr}', 'Black'))
     for x, y in POSTS:                                                          # body posts with clips
         for sx in (1, -1):
             top = shell_top(sx * x, y)                                          # the posts stick out of the shell
@@ -421,30 +498,31 @@ def fillet(poly, radii, n=6):
     return out
 
 def build_aero():
-    """Full-width wing (off-white Paint2): a deeply bent blade that starts low just above the rear deck and rises like a
-    ski jump to a sharply raised trailing edge, long end plates that taper toward the front, and two wide posts
-    (MountGreen) pressed out of the rear deck. No splitter and no mirrors."""
+    """Full-width wing (off-white Paint2): a small, almost flat, slightly cambered blade of 43 mm chord and 1 mm
+    thickness with a 3 mm gurney strip on the trailing edge, small rounded end plates, and two wide posts (MountGreen)
+    from the rear deck up to the underside of the blade. No splitter and no mirrors."""
     parts = []
-    y0, c = -0.276, 0.0505                         # leading edge and chord of the blade
-    def mean(t): return 0.052 + 0.0270 * t ** 2.3  # mean line (z): low at the front, steeply raised at the back
+    y0, c = -0.283, 0.043                          # leading edge and chord of the blade
+    z_le, z_te, camber, th = 0.0600, 0.0660, 0.0025, 0.0005   # mean line at the edges, bulge, half thickness
+    def mean(t): return z_le + (z_te - z_le) * t + camber * math.sin(math.pi * t)
     ts = [k / 16 for k in range(17)]
-    top = [(y0 - c * t, mean(t) + 0.0012) for t in ts]
-    bot = [(y0 - c * t, mean(t) - 0.0012) for t in reversed(ts)]
+    gurney, gt = 0.003, 0.001                      # height and thickness of the gurney strip
+    top = [(y0 - c * t, mean(t) + th) for t in ts]
+    top += [(y0 - c, mean(1) + th + gurney), (y0 - c + gt, mean(1) + th + gurney), (y0 - c + gt, mean(1 - gt / c) + th)]
+    bot = [(y0 - c * t, mean(t) - th) for t in reversed(ts)]
     span = 0.0935
     parts.append(plate('Wing', top + bot, -span, span, 'Paint2', axis='x'))
-    # end plates: a long plate that tapers to a tip at the front, the top edge rises toward the rear corner
-    endp = [(-0.232, 0.058), (-0.275, 0.066), (-0.300, 0.072), (-0.3278, 0.0815), (-0.322, 0.065), (-0.305, 0.052),
-            (-0.275, 0.050)]
-    endp = fillet(endp, [0.006, 0.0, 0.0, 0.003, 0.004, 0.004, 0.0])
+    # end plates: small rectangles with rounded corners, 48 mm long and 20 mm high, centered on the blade
+    ye0, ye1, ze0, ze1 = y0 + 0.0025, y0 - c - 0.0025, 0.0525, 0.0725
+    endp = fillet([(ye0, ze0), (ye1, ze0), (ye1, ze1), (ye0, ze1)], [0.004] * 4)
     for sx in (1, -1):
         parts.append(plate(f'WingPlate{"L" if sx > 0 else "R"}', endp, sx * span - 0.0007, sx * span + 0.0007, 'Paint2', axis='x'))
-    # two wide posts: each is a prism whose bottom follows the deck (3 mm sunk in) and whose top follows the lower
-    # side of the blade, so that nothing shows above the blade
+    # two wide posts: each is a prism whose bottom follows the deck (3 mm sunk in) and whose top ends in the blade
     bm = bmesh.new()
     ya, yb, xc, xw = -0.291, -0.302, 0.050, 0.0053
     ysamp = [ya + (yb - ya) * k / 8 for k in range(9)]
-    def low(y):
-        return mean((y0 - y) / c) - 0.0012 + 0.0006
+    def low(y):                                    # underside of the blade (the posts end 0.3 mm inside it)
+        return mean((y0 - y) / c) - th + 0.0003
     for sx in (1, -1):
         base = [(y, shell_top(sx * xc, y) - 0.003) for y in ysamp]
         tp = [(y, low(y)) for y in reversed(ysamp)]
@@ -458,9 +536,10 @@ def build_aero():
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     parts.append(finish(bm, 'WingMounts', 'MountGreen'))
     # the blade must clear the deck: lowest gap between the lower side of the blade and the shell across the span
-    gap = min(low(y0 - c * t) + 0.0006 - 0.0012 - shell_top(x / 1000.0, y0 - c * t)
+    gap = min(mean(t) - th - shell_top(x / 1000.0, y0 - c * t)
               for t in ts for x in range(-90, 91, 10) if shell_top(x / 1000.0, y0 - c * t) is not None)
-    print('WING minimum gap above the shell: %.1f mm' % (gap * 1000))
+    print('WING minimum gap above the shell: %.1f mm, blade top at the trailing edge %.1f mm, with the gurney %.1f mm (z)'
+          % (gap * 1000, (mean(1) + th) * 1000, (mean(1) + th + gurney) * 1000))
     return parts
 
 def build_wheel():
