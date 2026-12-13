@@ -3,6 +3,16 @@
 Changes of the standard, the tools and the bundled cars. The standard has its own number (`spec`); this file
 lists what changed within it.
 
+## 1.4.0 – 2026-12-13
+
+Two new bundled cars that share the chassis and wheels of `tc10-reference`. The standard is unchanged (spec 1).
+
+- Car `tc10-porsche-5` "Porsche | GT #5" (package 1.0.0) with the livery "Coral & Citrus".
+- Car `tc10-vojta` "Vojta | Hyper HR" (package 0.2.1) with the livery "Spectrum".
+- Both are replicas from contributor-supplied photographs. The contributor confirms the right to distribute the
+  designs, names, logos and sponsor marks under CC BY 4.0 (see `src/CREDIT.txt` of each car).
+- Godot import settings of both cars.
+
 ## 1.3.0 – 2026-12-09
 
 One new bundled car. The standard is unchanged (spec 1).
