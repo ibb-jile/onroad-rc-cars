@@ -3,6 +3,11 @@
 Changes of the standard, the tools and the bundled cars. The standard has its own number (`spec`); this file
 lists what changed within it.
 
+## 1.4.1 – 2026-12-13
+
+- Cars `tc10-porsche-5` and `tc10-vojta`: the livery and the window mask are imported with mipmaps, like the other
+  cars (version 1.4.0 imported them without, so they shimmered at a distance).
+
 ## 1.4.0 – 2026-12-13
 
 Two new bundled cars that share the chassis and wheels of `tc10-reference`. The standard is unchanged (spec 1).
