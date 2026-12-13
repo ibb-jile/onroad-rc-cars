@@ -1,0 +1,7 @@
+Porsche GT 5 | 1.0.0
+Replica based on contributor-supplied photographs. Package licensed under CC BY 4.0.
+The contributor confirms permission to distribute the designs and liveries, including the marks, under CC BY 4.0.
+Chassis and wheel adapted from Onroad RC cars, Jiří Leták, tc10-reference (180d918), updated disc radius and body posts. Original assets CC BY 4.0.
+https://github.com/ibb-jile/onroad-rc-cars
+https://creativecommons.org/licenses/by/4.0/
+The original generator is MIT licensed. See LICENSE at the repository root.
