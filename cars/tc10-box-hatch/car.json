@@ -1,0 +1,17 @@
+{
+  "spec": 1,
+  "id": "tc10-box-hatch",
+  "name": {"en": "Box hatchback", "cs": "Hranatý hatchback"},
+  "version": "1.0.0",
+  "class": "tc10",
+  "author": "Jiří Leták",
+  "license": "CC-BY-4.0",
+  "preview": "preview.jpg",
+  "models": {"body": "body.glb", "wheel": "wheel.glb"},
+  "windows": "windows.png",
+  "shell_center": [0.0, -0.019, 0.15],
+  "liveries": [
+    {"id": "default", "name": {"en": "Twin rails", "cs": "Dvojité pruhy"}, "file": "liveries/default.png",
+     "numbers": {"atlas": "numbers.png", "side": [718, 140], "top": [1165, 400]}}
+  ]
+}

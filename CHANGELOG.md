@@ -3,6 +3,15 @@
 Changes of the standard, the tools and the bundled cars. The standard has its own number (`spec`); this file
 lists what changed within it.
 
+## Unreleased
+
+One new bundled car. The standard is unchanged (spec 1).
+
+- Car `tc10-box-hatch`: a boxy hatchback with a flat roof, three panes on each side and a wing on two slanted posts,
+  and the livery "Twin rails", with its generator scripts (Python with NumPy and Pillow).
+- Its `body.glb` is imported without generated LODs: the simplified meshes brought dashed lines back along the
+  projection seams of the livery.
+
 ## 1.4.1 – 2026-12-13
 
 - Cars `tc10-porsche-5` and `tc10-vojta`: the livery and the window mask are imported with mipmaps, like the other
