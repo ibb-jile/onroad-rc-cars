@@ -278,6 +278,7 @@ def validate_class(path):
         e_lo, e_hi = -env["front"], env["length"] - env["front"]
         b_lo, b_hi = -box["front"], box["length"] - box["front"]
         e_half, b_half = env["width"] / 2.0, box["width"] / 2.0
+        float(box["height"])
     except (TypeError, KeyError):
         return list(findings)
     problems = []
@@ -287,6 +288,8 @@ def validate_class(path):
         problems.append("the envelope is %s m wide but the livery window only %s m" % (fmt(env["width"]), fmt(box["width"])))
     if problems:
         findings.error("class-envelope", name, "The body envelope does not fit the livery window: %s. Parts of a body outside the window could not be painted; make the window larger or the envelope smaller." % "; ".join(problems))
+    if abs(box["width"] * 2.0 - box["length"]) > 1e-9 or abs(box["height"] * 4.0 - box["length"]) > 1e-9:
+        findings.warn("class-livery-scale", name, "The livery window is %s x %s x %s m. Its length, width and height should be in the ratio 4 : 2 : 1, the ratio of the atlas regions; otherwise a pixel has a different size in each direction and circles and race numbers come out stretched." % (fmt(box["length"]), fmt(box["width"]), fmt(box["height"])))
     return list(findings)
 
 
@@ -493,7 +496,14 @@ def accessor_count_of_indices(js, binary, index):
     return acc["count"]
 
 
-def load_model(path, relname, kind, findings):
+def body_required_roles(cls):
+    """Roles a body must have; a car with open wheels has no cabin (SPEC 5.2)."""
+    if cls is not None and cls.get("open_wheels"):
+        return ("Paint",)
+    return BODY_REQUIRED_ROLES
+
+
+def load_model(path, relname, kind, findings, cls=None):
     """Read a model file and run the format checks. Returns a Model (possibly incomplete) or None."""
     try:
         data = Path(path).read_bytes()
@@ -506,13 +516,13 @@ def load_model(path, relname, kind, findings):
         findings.error("glb-format", relname, "%s is not a readable glTF 2.0 binary file: %s. Export the model again as glTF Binary (.glb) from your modeling program." % (relname, e))
         return None
     try:
-        return analyze_glb(js, binary, relname, kind, findings)
+        return analyze_glb(js, binary, relname, kind, findings, cls)
     except (GlbError, KeyError, IndexError, TypeError, ValueError, struct.error, AttributeError) as e:
         findings.error("glb-format", relname, "%s is not a consistent glTF 2.0 file (%s: %s). Export the model again from your modeling program." % (relname, type(e).__name__, e))
         return None
 
 
-def analyze_glb(js, binary, relname, kind, findings):
+def analyze_glb(js, binary, relname, kind, findings, cls=None):
     model = Model()
     limit = MAX_BODY_TRIANGLES if kind == "body" else MAX_WHEEL_TRIANGLES
 
@@ -660,7 +670,7 @@ def analyze_glb(js, binary, relname, kind, findings):
 
     if model.triangles > limit:
         findings.error("triangles", relname, "%s has %d triangles, the limit is %d. Reduce the mesh (Blender: Decimate modifier, or fewer subdivisions)." % (relname, model.triangles, limit))
-    required = BODY_REQUIRED_ROLES if kind == "body" else WHEEL_REQUIRED_ROLES
+    required = body_required_roles(cls) if kind == "body" else WHEEL_REQUIRED_ROLES
     for role in required:
         if role not in model.roles:
             names = [n for n in model.material_names if n]
@@ -679,6 +689,16 @@ def bounds(prims):
     return (min(min(p.xs) for p in prims), max(max(p.xs) for p in prims),
             min(min(p.ys) for p in prims), max(max(p.ys) for p in prims),
             min(min(p.zs) for p in prims), max(max(p.zs) for p in prims))
+
+
+def wheel_specs(cls):
+    """Front and rear wheel of a class: half_track, radius, width and y, the height of the wheel center (SPEC 3)."""
+    front = {"half_track": cls["half_track"], "radius": cls["wheel_radius"], "width": cls["wheel_width"], "y": 0.0}
+    r = cls.get("rear")
+    if r is None:
+        return front, front
+    return front, {"half_track": r["half_track"], "radius": r["wheel_radius"], "width": r["wheel_width"],
+                   "y": r["wheel_radius"] - cls["wheel_radius"]}
 
 
 def check_body_fit(model, cls, relname, findings):
@@ -700,8 +720,8 @@ def check_body_fit(model, cls, relname, findings):
                 problems.append("%s reaches %s m, %s above the allowed %s m" % (axis, fmt(hi), mm(hi - lim[axis][1]), fmt(lim[axis][1])))
         if problems:
             findings.error("envelope", relname, "The body leaves the envelope of class %s: %s. Scale or move the model so that every part stays inside the box (front axle center at the origin, +Y up, -Z forward, the ground at y = %s m)." % (cls["id"], "; ".join(problems), fmt(G)))
-    if any(r not in model.roles for r in BODY_REQUIRED_ROLES):
-        return          # role-missing is already reported; the checks below need both surfaces
+    if any(r not in model.roles for r in body_required_roles(cls)):
+        return          # role-missing is already reported; the checks below need every painted surface
     shell = model.of(*PAINTED_ROLES)
     sb = bounds(shell)
     if not sb:
@@ -713,29 +733,32 @@ def check_body_fit(model, cls, relname, findings):
     if abs(xmin + xmax) > CENTER_TOL:
         findings.error("not-centered", relname, "The painted shell spans x from %s to %s m, so its middle is %s off the center line; at most %s is allowed. Move the body sideways until it is symmetric about x = 0 (in Blender, X is the same left-right axis)." % (fmt(xmin), fmt(xmax), mm(abs(xmin + xmax) / 2.0), mm(CENTER_TOL / 2.0)))
     # wheel wells
-    radius = cls["wheel_radius"] - WELL_EPS
-    half_w = cls["wheel_width"] / 2.0 - WELL_EPS
-    ht = cls["half_track"]
     wb = cls["wheelbase"]
+    front, rear = wheel_specs(cls)
+    axles = [(az, w["y"], w["half_track"], w["radius"] - WELL_EPS, w["width"] / 2.0 - WELL_EPS)
+             for az, w in ((0.0, front), (wb, rear))]
     hits = 0
     worst = (0.0, None)
     for p in shell:
         for x, y, z in zip(p.xs, p.ys, p.zs):
-            if abs(abs(x) - ht) >= half_w:
-                continue
-            for az in (0.0, wb):
-                d = math.hypot(y, z - az)
+            for az, ay, ht, radius, half_w in axles:
+                if abs(abs(x) - ht) >= half_w:
+                    continue
+                d = math.hypot(y - ay, z - az)
                 if d < radius:
                     hits += 1
                     depth = radius - d
                     if depth > worst[0]:
                         worst = (depth, (x, y, z))
     if hits:
-        findings.error("wheel-well", relname, "%d vertices of the painted shell lie inside a wheel; the deepest is %s inside the tire at (%s, %s, %s) m. The wheel arches must sit over the wheels: the front axle center is the origin, the rear axle is at z = %s m, wheels at x = +-%s m. A body shifted along or across the car fails here; check where the origin of the model is." % (hits, mm(worst[0]), fmt(worst[1][0]), fmt(worst[1][1]), fmt(worst[1][2]), fmt(wb), fmt(ht)))
+        track = "+-%s m" % fmt(front["half_track"])
+        if rear["half_track"] != front["half_track"]:
+            track += " in front and +-%s m at the rear" % fmt(rear["half_track"])
+        findings.error("wheel-well", relname, "%d vertices of the painted shell lie inside a wheel; the deepest is %s inside the tire at (%s, %s, %s) m. The wheel arches must sit over the wheels: the front axle center is the origin, the rear axle is at z = %s m, wheels at x = %s. A body shifted along or across the car fails here; check where the origin of the model is." % (hits, mm(worst[0]), fmt(worst[1][0]), fmt(worst[1][1]), fmt(worst[1][2]), fmt(wb), track))
 
 
-def check_shell_center(model, shell_center, relname, findings):
-    if any(r not in model.roles for r in BODY_REQUIRED_ROLES):
+def check_shell_center(model, cls, shell_center, relname, findings):
+    if any(r not in model.roles for r in body_required_roles(cls)):
         return
     shell = model.of(*PAINTED_ROLES)
     sb = bounds(shell)
@@ -760,15 +783,16 @@ def check_shell_center(model, shell_center, relname, findings):
         findings.warn("shell-center", "car.json", "Only %d of %d painted vertices (%.2f %%) face the shell_center (%s, %s, %s), less than %.0f %%. The shell seems to have no inner faces, or shell_center is in the wrong place. Give the shell a thickness (Blender: Solidify modifier) so the inside is dark through the windows; a single sheet works but shows the livery on both sides." % (inside, total, 100.0 * inside / total, fmt(cx), fmt(cy), fmt(cz), 100.0 * SHELL_INSIDE_MIN_FRACTION))
 
 
-def check_wheel(model, cls, relname, findings):
+def check_wheel(model, cls, wheel, relname, findings):
+    """`wheel` is one of the two results of wheel_specs()."""
     allb = bounds(model.prims)
     if not allb:
         return
     xmin, xmax, ymin, ymax, zmin, zmax = allb
     tol_r = cls["wheel_tolerance"]["radius"]
     tol_w = cls["wheel_tolerance"]["width"]
-    R = cls["wheel_radius"]
-    W = cls["wheel_width"]
+    R = wheel["radius"]
+    W = wheel["width"]
     rmax = 0.0
     for p in model.prims:
         for y, z in zip(p.ys, p.zs):
@@ -915,18 +939,29 @@ def validate_package(path, classes_dir=None, bundled=False):
 
     body_rel = safe_rel(dig(manifest, "models", "body"), (".glb",))
     wheel_rel = safe_rel(dig(manifest, "models", "wheel"), (".glb",))
+    rear_rel = safe_rel(dig(manifest, "models", "rear_wheel"), (".glb",))
     windows_rel = safe_rel(dig(manifest, "windows"), (".png",))
     preview_rel = safe_rel(dig(manifest, "preview"), (".jpg", ".png"))
 
-    body_model = wheel_model = None
+    if cls is not None:
+        if "rear" in cls and dig(manifest, "models", "rear_wheel") is None:
+            findings.error("rear-wheel", "car.json", "Class %s has different front and rear wheels, but models.rear_wheel is missing. Add the model of the rear wheel; models.wheel is the front one." % cls["id"])
+        elif "rear" not in cls and dig(manifest, "models", "rear_wheel") is not None:
+            findings.error("rear-wheel", "car.json", "Class %s has the same wheel at all four corners, so models.rear_wheel must not be present. Remove it." % cls["id"])
+
+    body_model = wheel_model = rear_model = None
     if body_rel:
         f = need(body_rel, MAX_BODY_BYTES, "body model")
         if f is not None:
-            body_model = load_model(f, body_rel, "body", findings)
+            body_model = load_model(f, body_rel, "body", findings, cls)
     if wheel_rel:
         f = need(wheel_rel, MAX_WHEEL_BYTES, "wheel model")
         if f is not None:
             wheel_model = load_model(f, wheel_rel, "wheel", findings)
+    if rear_rel:
+        f = need(rear_rel, MAX_WHEEL_BYTES, "rear wheel model")
+        if f is not None:
+            rear_model = load_model(f, rear_rel, "wheel", findings)
     if windows_rel:
         need_png(windows_rel, MAX_WINDOWS_BYTES, "window mask", WINDOWS_SIZE, (2, 6), rgb_or_rgba)
 
@@ -972,9 +1007,11 @@ def validate_package(path, classes_dir=None, bundled=False):
     if cls is not None:
         if body_model is not None:
             check_body_fit(body_model, cls, body_rel, findings)
-            check_shell_center(body_model, manifest.get("shell_center"), body_rel, findings)
+            check_shell_center(body_model, cls, manifest.get("shell_center"), body_rel, findings)
         if wheel_model is not None:
-            check_wheel(wheel_model, cls, wheel_rel, findings)
+            check_wheel(wheel_model, cls, wheel_specs(cls)[0], wheel_rel, findings)
+        if rear_model is not None and "rear" in cls:
+            check_wheel(rear_model, cls, wheel_specs(cls)[1], rear_rel, findings)
 
     # --- extra files
     if pkg.is_dir():
@@ -992,6 +1029,8 @@ def validate_package(path, classes_dir=None, bundled=False):
 
     # --- repository rules
     if bundled:
+        if cls is not None and cls.get("draft"):
+            findings.error("bundled", "car.json", "Class %s is a draft: its dimensions may still change, so no package of it can be bundled yet (SPEC 3)." % cls["id"])
         if manifest.get("license") != "CC-BY-4.0":
             findings.error("bundled", "car.json", "Packages bundled in this repository must be CC-BY-4.0 but the license is %s. Set \"license\": \"CC-BY-4.0\" (SPEC 9)." % describe(manifest.get("license")))
         if "preview" not in manifest:

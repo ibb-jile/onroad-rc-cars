@@ -1,0 +1,19 @@
+{
+  "spec": 1,
+  "id": "pro10",
+  "name": {"en": "1/10 pan car, 235 mm", "cs": "PRO 10 (pancar 235 mm)"},
+  "draft": true,
+  "scale": 10,
+  "wheelbase": 0.26,
+  "half_track": 0.095,
+  "wheel_radius": 0.024,
+  "wheel_width": 0.032,
+  "rear": {"half_track": 0.09, "wheel_radius": 0.025, "wheel_width": 0.044},
+  "wheel_tolerance": {"radius": 0.0005, "width": 0.002},
+  "ground": -0.024,
+  "footprint": {"length": 0.4, "width": 0.235},
+  "body_envelope": {"front": 0.09, "length": 0.452, "width": 0.242, "height": 0.1, "clearance": 0.003, "shell_bottom_max": 0.02},
+  "livery_box": {"front": 0.108, "length": 0.488, "width": 0.244, "height": 0.122},
+  "livery_atlas": [2048, 2560],
+  "x-sources": "wheelbase: middle of the manufacturer range; body length and width: manufacturer data; wheels and tracks: estimate; the rest: estimate"
+}

@@ -82,7 +82,9 @@ if pack != null and pack.load_resources() == "":   # "" or an error message with
   standard one (livery atlas: the class's `livery_atlas`, numbers atlas 2240 x 672, window mask 2048 x 1024), a
   model that is not binary glTF 2.0 (the 12-byte header). `scan()` does not decode an image or a model, so it is
   cheap; a model that passes it can still fail in `load_resources()`.
-- `load_resources()` loads the body, the wheel, the window mask and every livery and numbers atlas at once. For
+- A package of a draft class (SPEC 3) is refused, so a game never offers it. Development tools can set
+  `CarPack.allow_drafts = true` before loading anything.
+- `load_resources()` loads the body, the wheels, the window mask and every livery and numbers atlas at once. For
   an external package the result is kept: after an error every later call returns the same message and the
   accessors return null for the file that failed (so check it before `CarModel.new(pack)`). The triangle limits of
   SPEC 7 are not checked by the loader; the validator does that.
@@ -118,7 +120,7 @@ these parameters:
 | Livery atlas (`liveries/*.png`) | `mipmaps/generate=true`, `compress/mode=0` (lossless) |
 | Window mask (`windows.png`) | `mipmaps/generate=true`, `compress/mode=0` |
 | Numbers atlas (`numbers.png`) | `mipmaps/generate=false`, `compress/mode=0` |
-| `body.glb`, `wheel.glb` | default scene import (importer `scene`, no parameter changed) |
+| `body.glb`, `wheel.glb`, `rear_wheel.glb` | default scene import (importer `scene`, no parameter changed), except `tc10-box-hatch/body.glb`: `meshes/generate_lods=false`, see the README in its `src/` |
 
 All textures keep `process/fix_alpha_border=true` and `detect_3d/compress_to=1` (Godot's defaults). The shader
 samples with mipmaps and anisotropic filtering where the SPEC says so; sampling needs the mipmaps above. Set the

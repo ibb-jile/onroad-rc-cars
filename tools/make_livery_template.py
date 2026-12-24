@@ -165,21 +165,27 @@ def rect(d, x0, y0, x1, y1, col, width=4):
 
 
 def wheels(d, v, c):
-    r, ww, ht, wb = c["wheel_radius"], c["wheel_width"], c["half_track"], c["wheelbase"]
+    front = (0.0, 0.0, c["wheel_radius"], c["wheel_width"], c["half_track"])
+    rear = (c["wheelbase"], 0.0) + front[2:]
+    if "rear" in c:             # all tires stand on the same plane (SPEC 3)
+        q = c["rear"]
+        rear = (c["wheelbase"], q["wheel_radius"] - c["wheel_radius"], q["wheel_radius"], q["wheel_width"], q["half_track"])
     G = c["ground"]
     col = COL["wheel"]
     if v.kind == "side":
-        for za in (0.0, wb):
-            cx, cy = v.X(za), v.Y(-G)
+        for za, up, r, ww, ht in (front, rear):
+            cx, cy = v.X(za), v.Y(up - G)
             rp = r * v.ppm
             d.ellipse([cx - rp, cy - rp, cx + rp, cy + rp], outline=col, width=4)
             d.line([(cx - 14, cy), (cx + 14, cy)], fill=col, width=2)
             d.line([(cx, cy - 14), (cx, cy + 14)], fill=col, width=2)
     elif v.kind == "top":
-        for za in (0.0, wb):
+        for za, up, r, ww, ht in (front, rear):
             for sx in (-1, 1):
                 rect(d, v.X(za - r), v.Y(sx * ht + ww / 2), v.X(za + r), v.Y(sx * ht - ww / 2), col)
     else:
+        za, up, r, ww, ht = front if v.kind == "front" else rear
+        G -= up
         for sx in (-1, 1):
             rect(d, v.X(sx * ht + ww / 2), v.Y(-G + r), v.X(sx * ht - ww / 2), v.Y(-G - r), col)
 

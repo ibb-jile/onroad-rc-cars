@@ -197,6 +197,86 @@ class TestWheel(PackageCase):
         self.assertEqual({"wheel-face"}, warnings(found))
 
 
+class TestRearWheels(PackageCase):
+    """A class with different front and rear wheels (SPEC 3, `rear`), made from tc10."""
+    REAR = {"half_track": 0.080, "wheel_radius": 0.0325, "wheel_width": 0.034}
+
+    def setUp(self):
+        super().setUp()
+        self.set_class(rear=self.REAR)
+        h.patch_glb(self.copy_wheel(), lambda js, b: h.map_positions(
+            js, b, lambda p: [p[0] * 0.034 / 0.026, p[1] * 0.0325 / 0.032, p[2] * 0.0325 / 0.032], {"Tire", "Rim"}))
+        self.manifest(lambda m: m["models"].update(rear_wheel="rear_wheel.glb"))
+
+    def copy_wheel(self):
+        dest = self.pkg / "rear_wheel.glb"
+        dest.write_bytes((self.pkg / "wheel.glb").read_bytes())
+        return dest
+
+    def set_class(self, **changes):
+        path = self.tmp / "classes" / "tc10.json"
+        data = json.loads((h.ROOT / "classes" / "tc10.json").read_text(encoding="utf-8"))
+        data.update(changes)
+        path.write_text(json.dumps(data), encoding="utf-8")
+        self.assertEqual(set(), errors(v.validate_class(path)))
+
+    def test_ok(self):
+        found = self.assertErrors(set())
+        self.assertEqual(set(), warnings(found))
+
+    def test_rear_wheel_missing(self):
+        self.manifest(lambda m: m["models"].pop("rear_wheel"))
+        self.assertErrors({"rear-wheel"})
+
+    def test_rear_wheel_not_allowed(self):
+        self.set_class()
+        self.assertErrors({"rear-wheel"})
+
+    def test_front_wheel_at_the_rear(self):
+        self.copy_wheel()
+        found = self.assertErrors({"wheel-width"})
+        self.assertEqual({"rear_wheel.glb"}, {f.file for f in found})
+
+    def test_wheel_well_of_the_rear_axle(self):
+        self.set_class(rear=dict(self.REAR, wheel_radius=0.040))
+        found = self.check()
+        self.assertEqual({"wheel-well", "wheel-radius"}, errors(found))
+
+    def test_rear_axle_height(self):
+        cls = json.loads((self.tmp / "classes" / "tc10.json").read_text(encoding="utf-8"))
+        front, rear = v.wheel_specs(cls)
+        self.assertEqual(0.0, front["y"])
+        self.assertAlmostEqual(0.0005, rear["y"])
+
+
+class TestClassFlags(PackageCase):
+    def set_class(self, **changes):
+        path = self.tmp / "classes" / "tc10.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data.update(changes)
+        path.write_text(json.dumps(data), encoding="utf-8")
+
+    def no_glass(self):
+        self.body(lambda js, b: h.rename_material(js, "Glass", "Paint"))
+
+    def test_open_wheels_need_no_glass(self):
+        self.no_glass()
+        self.assertErrors({"role-missing"})
+        self.set_class(open_wheels=True)
+        self.assertErrors(set())
+
+    def test_open_wheels_keep_the_wheel_wells(self):
+        self.no_glass()
+        self.set_class(open_wheels=True)
+        self.body(lambda js, b: h.map_positions(js, b, lambda p: [p[0], p[1], p[2] - 0.006]))
+        self.assertErrors({"wheel-well"})
+
+    def test_draft_cannot_be_bundled(self):
+        self.set_class(draft=True)
+        self.assertErrors(set())
+        self.assertErrors({"bundled"}, self.check(bundled=True))
+
+
 class TestManifest(PackageCase):
     def test_missing_key(self):
         self.manifest(lambda m: m.pop("author"))
@@ -338,6 +418,15 @@ class TestClass(unittest.TestCase):
 
     def test_id_mismatch(self):
         self.assertEqual({"id-mismatch"}, errors(v.validate_class(self.write("tc12.json"))))
+
+    def test_livery_window_ratio(self):
+        self.data["livery_box"]["height"] = 0.12
+        found = v.validate_class(self.write())
+        self.assertEqual((set(), {"class-livery-scale"}), (errors(found), warnings(found)))
+
+    def test_incomplete_rear(self):
+        self.data["rear"] = {"wheel_radius": 0.03}
+        self.assertEqual({"schema"}, errors(v.validate_class(self.write())))
 
     def test_schema(self):
         self.data["wheelbase"] = -1

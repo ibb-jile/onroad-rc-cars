@@ -1,0 +1,19 @@
+{
+  "spec": 1,
+  "id": "gt12",
+  "name": {"en": "1/12 GT pan car", "cs": "GT 1/12 (pancar)"},
+  "draft": true,
+  "scale": 12,
+  "wheelbase": 0.201,
+  "half_track": 0.0725,
+  "wheel_radius": 0.0205,
+  "wheel_width": 0.023,
+  "rear": {"half_track": 0.0675, "wheel_radius": 0.021, "wheel_width": 0.033},
+  "wheel_tolerance": {"radius": 0.0005, "width": 0.002},
+  "ground": -0.0205,
+  "footprint": {"length": 0.325, "width": 0.172},
+  "body_envelope": {"front": 0.085, "length": 0.372, "width": 0.178, "height": 0.1, "clearance": 0.003, "shell_bottom_max": 0.02},
+  "livery_box": {"front": 0.088, "length": 0.38, "width": 0.19, "height": 0.095},
+  "livery_atlas": [2048, 2560],
+  "x-sources": "wheelbase and body length: manufacturer data; wheels and tracks: estimate; width limit and ground clearance: race rules; the rest: estimate"
+}

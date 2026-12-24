@@ -17,8 +17,21 @@
     "half_track": {"description": "Distance from the car's center line to the center of a wheel.", "type": "number", "exclusiveMinimum": 0},
     "wheel_radius": {"description": "Outer radius of the tire.", "type": "number", "exclusiveMinimum": 0},
     "wheel_width": {"description": "Overall width of the wheel.", "type": "number", "exclusiveMinimum": 0},
+    "rear": {
+      "description": "Rear wheels, when they differ from the front ones. half_track, wheel_radius and wheel_width of the class then describe the front wheels only.",
+      "type": "object",
+      "required": ["half_track", "wheel_radius", "wheel_width"],
+      "additionalProperties": false,
+      "properties": {
+        "half_track": {"description": "Distance from the car's center line to the center of a rear wheel.", "type": "number", "exclusiveMinimum": 0},
+        "wheel_radius": {"description": "Outer radius of a rear tire.", "type": "number", "exclusiveMinimum": 0},
+        "wheel_width": {"description": "Overall width of a rear wheel.", "type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "open_wheels": {"description": "True for cars without fenders and without a closed cabin (formula cars): the body needs no Glass surface. Leave the key out otherwise.", "const": true},
+    "draft": {"description": "True while the dimensions may still change. Packages of a draft class cannot be bundled and the loader refuses them. Remove the key when the dimensions are final.", "const": true},
     "wheel_tolerance": {
-      "description": "How far the wheel model may differ from wheel_radius and wheel_width.",
+      "description": "How far a wheel model may differ from its wheel_radius and wheel_width.",
       "type": "object",
       "required": ["radius", "width"],
       "additionalProperties": false,

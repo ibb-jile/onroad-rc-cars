@@ -5,7 +5,17 @@ lists what changed within it.
 
 ## Unreleased
 
-One new bundled car. The standard is unchanged (spec 1).
+One new bundled car, and additions to the standard within spec 1. Existing packages stay valid and look the same.
+
+- Classes may have different front and rear wheels: `rear` in the class file, `models.rear_wheel` in the manifest,
+  the check `rear-wheel`.
+- Classes may have `open_wheels`: a body without fenders and cabin, such as a formula car, needs no `Glass`.
+- Classes may be a `draft`: the dimensions are not final, packages cannot be bundled and the loader refuses them
+  (`CarPack.allow_drafts` for development tools).
+- New draft classes `lmp12`, `gt12`, `formula10`, `pro10` and `gte8`, with templates.
+- New warning `class-livery-scale`: the livery window of a class should be 4 : 2 : 1.
+- Loader: `CarPack.has_rear_wheel()`, `rear_half_track()`, `rear_wheel_radius()`, `rear_wheel_width()`,
+  `rear_wheel_scene()` and `wheel_center(i)`. The existing functions describe the front wheels.
 
 - Car `tc10-box-hatch`: a boxy hatchback with a flat roof, three panes on each side and a wing on two slanted posts,
   and the livery "Twin rails", with its generator scripts (Python with NumPy and Pillow).

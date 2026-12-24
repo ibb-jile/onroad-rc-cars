@@ -71,8 +71,11 @@ def mesh_object(name, verts, edges, faces, coll):
 
 
 def make_guides(c, coll):
-    wb, ht = c["wheelbase"], c["half_track"]
-    r, ww = c["wheel_radius"], c["wheel_width"]
+    wb = c["wheelbase"]
+    front = (c["half_track"], c["wheel_radius"], c["wheel_width"])
+    rr = c.get("rear")
+    rear = (rr["half_track"], rr["wheel_radius"], rr["wheel_width"]) if rr else front
+    dz = rear[1] - front[1]     # height of the rear axle: all tires stand on the same plane (SPEC 3)
     g = c["ground"]
     E, B, fp = c["body_envelope"], c["livery_box"], c["footprint"]
     objs = []
@@ -84,14 +87,14 @@ def make_guides(c, coll):
                             [(0, 1), (1, 2), (2, 3), (3, 0)], [], coll))
     # axle lines (along X) at wheel-center height
     ext = hw + 0.02
-    for nm, y in (("front", 0.0), ("rear", -wb)):
-        objs.append(mesh_object("GUIDE_axle_" + nm, [(-ext, y, 0), (ext, y, 0)], [(0, 1)], [], coll))
+    for nm, y, z in (("front", 0.0, 0), ("rear", -wb, dz)):
+        objs.append(mesh_object("GUIDE_axle_" + nm, [(-ext, y, z), (ext, y, z)], [(0, 1)], [], coll))
     # center line along Y on the ground and at axle height
     objs.append(mesh_object("GUIDE_centerline", [(0, y0 + 0.03, g), (0, y1 - 0.03, g), (0, y0 + 0.03, 0), (0, y1 - 0.03, 0)],
                             [(0, 1), (2, 3)], [], coll))
     # wheels as wire cylinders (axis along X)
     n = 32
-    for nm, y in (("F", 0.0), ("R", -wb)):
+    for nm, y, z, (ht, r, ww) in (("F", 0.0, 0, front), ("R", -wb, dz, rear)):
         for sd, sx in (("L", -1), ("R", 1)):
             verts, faces = [], []
             for side in (-1, 1):
@@ -104,7 +107,7 @@ def make_guides(c, coll):
             faces.append(tuple(range(n)))
             faces.append(tuple(range(n, 2 * n)))
             ob = mesh_object("GUIDE_wheel_%s%s" % (nm, sd), verts, [], faces, coll)
-            ob.location = (sx * ht, y, 0)
+            ob.location = (sx * ht, y, z)
             objs.append(ob)
     # body envelope box
     v, e, f = box_edges(-E["width"] / 2, E["width"] / 2, E["front"], E["front"] - E["length"],
@@ -240,7 +243,9 @@ def main():
     scene["onroad_template_revision"] = revision
     for key in ("wheelbase", "half_track", "wheel_radius", "wheel_width", "ground"):
         scene["class_" + key] = float(c[key])
-    for key in ("body_envelope", "livery_box", "footprint"):
+    for key in ("rear", "body_envelope", "livery_box", "footprint"):
+        if key not in c:
+            continue
         for k, v in c[key].items():
             scene["class_%s_%s" % (key, k)] = float(v)
 

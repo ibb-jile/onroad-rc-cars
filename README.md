@@ -14,7 +14,7 @@ change how the car drives, so every driver races the same physics whatever body 
 |---|---|
 | [`SPEC.md`](SPEC.md) | The standard, spec 1: files, axes and origin, material names, livery layout, limits. |
 | `schema/` | JSON Schemas of the manifest (`car.json`) and of a class file. |
-| `classes/` | Car classes. A class fixes the dimensions every body of that class shares. Today: `tc10`, the 1/10 touring car. |
+| `classes/` | Car classes. A class fixes the dimensions every body of that class shares. `tc10` is the 1/10 touring car. `lmp12`, `gt12`, `formula10`, `pro10` and `gte8` are drafts whose dimensions may still change. |
 | `cars/` | Car packages. `tc10-reference` is the body the game ships. `tc10-hatch` is a second, deliberately different body that tests the standard. `tc10-gt-coupe` is a long-hood endurance GT coupe `tc10-gt-notchback` a GT3 notchback coupe `tc10-supersport` a mid-engine supersport coupe, `tc10-box-hatch` a boxy hatchback with a flat roof, and `tc10-porsche-5` and `tc10-vojta` are replica bodies on the reference chassis. The generator scripts of each are in their `src/` folders. |
 | `templates/` | A livery layout guide and a Blender starter scene with the axles, wheels and limits of a class drawn in. |
 | `tools/validate.py` | Checks a package against the standard. Needs only Python 3. |

@@ -1,6 +1,7 @@
 # Author templates
 
-Templates for people who make a car package (see `SPEC.md`). One folder per class; today only `tc10`.
+Templates for people who make a car package (see `SPEC.md`). One folder per class. The
+folders of draft classes (SPEC 3) change with the dimensions of the class.
 
 | File | For |
 |---|---|
@@ -18,7 +19,8 @@ opaque and would cover the paint color of the car.
 What the guide shows (all computed from the class file with the formulas of SPEC 6.2):
 
 - the five regions with their view and orientation: left side, right side (mirrored), top, front, rear;
-- axle lines (front axle at z = 0, rear axle at z = wheelbase) and wheel circles or rectangles of the class size;
+- axle lines (front axle at z = 0, rear axle at z = wheelbase) and wheel circles or rectangles of the class size, front
+  and rear;
 - the ground (bottom edge of the side, front and rear regions) and a height scale in millimeters;
 - the center line in the top, front and rear regions;
 - the body envelope (orange, dashed) and the line the shell bottom must stay below (violet);

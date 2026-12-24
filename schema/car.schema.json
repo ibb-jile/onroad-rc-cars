@@ -23,7 +23,8 @@
       "additionalProperties": false,
       "properties": {
         "body": {"$ref": "#/$defs/glb"},
-        "wheel": {"$ref": "#/$defs/glb"}
+        "wheel": {"$ref": "#/$defs/glb"},
+        "rear_wheel": {"description": "Rear wheel; for classes with `rear`, and only for them.", "$ref": "#/$defs/glb"}
       }
     },
     "windows": {"description": "Window mask, 2048 x 1024.", "$ref": "#/$defs/png"},

@@ -13,7 +13,7 @@ a body by hand, and for programs that load or check a package.
 
 1. **A package is only a look.** It holds models and pictures. It cannot change physics, the collision shape or the
    car setup, so lap times stay comparable whatever body a driver picks.
-2. **Dimensions belong to the class, not to the body.** A class (today only `tc10`) fixes the wheelbase, track,
+2. **Dimensions belong to the class, not to the body.** A class fixes the wheelbase, track,
    wheels, the space a body may fill, and the window the livery is projected through. A body must fit its class.
    A car of another size is a new class.
 3. **The standard describes files, not tools.** Any modeling program may be used. The generator scripts in
@@ -32,7 +32,7 @@ All models use the glTF 2.0 conventions: right-handed, **+Y up**, lengths in **m
 | −Z | forward (the nose is at negative Z, the tail at positive Z) |
 
 - **Origin of the body model:** the center of the front axle, at wheel-center height. The rear axle is at
-  `z = +wheelbase`.
+  `z = +wheelbase`, at the same height unless the rear wheels have another radius (section 3, `rear`).
 - **Ground:** the plane `y = ground` of the class (negative, because the origin is above the ground).
 - **Origin of the wheel model:** the center of the wheel; its axis of rotation is the X axis.
 
@@ -52,12 +52,18 @@ glTF with "+Y Up" enabled. The exporter converts the axes.
 | `wheelbase` | Distance between the axles. |
 | `half_track` | Distance from the center line to the center of a wheel. Wheels are at `x = ±half_track`. |
 | `wheel_radius`, `wheel_width` | Outer radius and overall width of a wheel. |
-| `wheel_tolerance` | `radius`, `width`: how far the wheel model may differ from the two values above. |
+| `rear` | Optional. `half_track`, `wheel_radius`, `wheel_width` of the rear wheels when they differ from the front ones; the three keys above then describe the front wheels only. All four tires stand on the same plane, so the rear wheel centers are at `y = rear.wheel_radius − wheel_radius`. |
+| `open_wheels` | Optional, only `true`. A car without fenders and without a closed cabin, such as a formula car: its body needs no `Glass` surface (5.2). |
+| `draft` | Optional, only `true`. The dimensions may still change, see below. |
+| `wheel_tolerance` | `radius`, `width`: how far a wheel model may differ from its two values above. |
 | `ground` | Height of the ground plane in model coordinates. |
 | `footprint` | `length`, `width`: plan size of the collision box the game uses for every body of the class, centered halfway between the axles. Informative: a body much larger or smaller than this will look as if it touches walls too early or too late. |
 | `body_envelope` | The space a body may fill, see 5.5. `front`: reach ahead of the front axle; `length`: from that front edge backwards; `width`: symmetric about the center line; `height` and `clearance`: top and bottom above the ground; `shell_bottom_max`: the lowest point of the painted shell may be at most this far above the ground. |
 | `livery_box` | Projection window of the livery, see 6.2. `front`, `length`, `width` as in the envelope; `height`: height of the side, front and rear views above the ground. |
 | `livery_atlas` | Size of the livery atlas in pixels. Spec 1 has one layout, `[2048, 2560]`. |
+
+The length, width and height of `livery_box` should be in the ratio 4 : 2 : 1, the ratio of the atlas regions. Then
+one pixel has the same size in every direction and in every view.
 
 The plan of `body_envelope` must lie inside the plan of `livery_box`, otherwise parts of a body could not be
 painted.
@@ -66,6 +72,24 @@ Values of `tc10`: wheelbase 0.257, half track 0.0835, wheel radius 0.032 (± 0.0
 ground −0.033, footprint 0.37 × 0.20, envelope 0.09 ahead of the front axle, 0.42 long, 0.21 wide, from 0.004 to
 0.14 above the ground, shell bottom at most 0.03 above the ground, livery window 0.42 × 0.21 × 0.105 starting
 0.09 ahead of the front axle.
+
+The other classes are drafts:
+
+| Class | Car | Wheelbase | Front wheel radius × width, half track | Rear wheel |
+|---|---|---|---|---|
+| `lmp12` | 1/12 prototype pan car | 0.201 | 0.0205 × 0.023, 0.0725 | 0.021 × 0.033, 0.0675 |
+| `gt12` | 1/12 GT pan car | 0.201 | 0.0205 × 0.023, 0.0725 | 0.021 × 0.033, 0.0675 |
+| `formula10` | 1/10 formula car, open wheels | 0.264 | 0.031 × 0.027, 0.0815 | 0.0315 × 0.037, 0.0765 |
+| `pro10` | 1/10 pan car, 235 mm | 0.260 | 0.024 × 0.032, 0.095 | 0.025 × 0.044, 0.090 |
+| `gte8` | 1/8 electric GT car | 0.325 | 0.0515 × 0.042, 0.127 | the same |
+
+**Drafts.** A class with `draft` has no physics model yet and many of its dimensions are estimates; `x-sources` in
+the class file says which. They may change without a new spec number, and a body made for them may then have to be
+changed too. A package of a draft class can be checked with the validator, but it cannot be bundled in this
+repository and the loader refuses it. When the dimensions are final, the key is removed and the class is fixed like
+any other.
+
+A front-wheel-drive touring car has the dimensions of `tc10` and uses its bodies.
 
 In the game the class dimensions come from the physics model. The class file is their published copy; the game
 has a test that compares the two.
@@ -105,6 +129,7 @@ Files that Godot writes next to assets (`*.import`, `*.uid`) may be present; the
 | `preview` | no | Picture of the car (`.jpg` or `.png`) for menus and lists. |
 | `models.body` | yes | Body model, see section 5. |
 | `models.wheel` | yes | Wheel model, see 5.6. |
+| `models.rear_wheel` | if the class has `rear` | Model of the rear wheels, see 5.6. Not allowed for other classes. |
 | `windows` | yes | Window mask, see 6.4. |
 | `shell_center` | yes | `[x, y, z]`, see 6.5. |
 | `liveries` | yes | One to 16 liveries; the first one is the default. |
@@ -126,7 +151,7 @@ and `/`, and never contain `..`. A file must have the extension that matches its
 
 ### 5.1 File format
 
-Both models are **glTF 2.0 binary** files (`.glb`) with everything inside:
+All models are **glTF 2.0 binary** files (`.glb`) with everything inside:
 
 - one JSON chunk and one binary chunk; exactly one buffer, without a `uri`;
 - no images or textures (spec 1 materials are colors and factors only);
@@ -146,7 +171,7 @@ suffixes are therefore harmless: `Paint.001` is `Paint`.
 | Role | Where | What the loader does with it |
 |---|---|---|
 | `Paint` | body, required | Painted shell: the paint color chosen in the game, with the livery projected on it (section 6). Drawn two-sided; faces that look into the shell are dark (6.5). |
-| `Glass` | body, required | The cabin zone. Same as `Paint`, plus the window mask (6.4): smoked see-through glass where the mask says so, paint and livery elsewhere (roof, pillars). |
+| `Glass` | body, required unless the class has `open_wheels` | The cabin zone. Same as `Paint`, plus the window mask (6.4): smoked see-through glass where the mask says so, paint and livery elsewhere (roof, pillars). |
 | `Paint2` | body | Fixed off-white plastic (wing mounts and similar parts). |
 | `Black` | body | Matte black plastic (wing, splitter, mirrors). |
 | `Tire` | wheel, required | Tire rubber. |
@@ -187,15 +212,23 @@ With `E` = `body_envelope` and `G` = `ground` of the class:
 3. **Centered.** The bounding box of the `Paint` and `Glass` surfaces must be centered on the car:
    `|xmin + xmax| ≤ 0.002`, that is, its middle is within 1 mm of the center line.
 4. **Wheel wells.** No vertex of the `Paint` and `Glass` surfaces may lie inside a wheel: within `wheel_radius` of
-   an axle line (`y = 0`, `z = 0` or `z = wheelbase`) and within `wheel_width / 2` of `x = ±half_track`. A body
+   an axle line (`y = 0`, `z = 0` or `z = wheelbase`) and within `wheel_width / 2` of `x = ±half_track`. For the rear
+   axle of a class with `rear`, the values of `rear` and the height given in section 3 apply. A body
    whose origin is shifted along the car fails this, because its wheel arches no longer sit over the wheels.
 
 The front wheels steer and all four move with the suspension, so the arches should leave a few millimeters around
 the wheels; the reference body leaves 3.5 mm.
 
+The same rules hold for a car with open wheels. Its body has no arches and simply stays clear of the wheels. Its
+wings are ordinary parts of the body model: separate meshes with the role `Paint` (painted, with the livery) or
+`Black`, inside the envelope like everything else. Suspension arms and the driver figure are parts with materials of
+their own (5.2). A body without `Glass` still names a window mask, which is black.
+
 ### 5.6 Wheel
 
-`models.wheel` is **one** wheel, used at all four corners.
+`models.wheel` is **one** wheel, used at all four corners. For a class with `rear` it is the front wheel, and
+`models.rear_wheel` is the wheel for both rear corners. Both follow the same rules, each with its own dimensions of
+the class.
 
 - Its axis of rotation is the X axis and passes through the origin; the wheel is centered on the origin.
 - The outer face (the visible side of the disc) points to **−X**. The loader mounts it unchanged on the left side
@@ -326,9 +359,9 @@ that look toward `shell_center` are dark too.
 | What | Limit |
 |---|---|
 | Triangles in the body model | 80 000 |
-| Triangles in the wheel model | 4 000 |
+| Triangles in a wheel model | 4 000 |
 | `models.body` file | 4 MiB |
-| `models.wheel` file | 512 KiB |
+| `models.wheel` and `models.rear_wheel` file | 512 KiB each |
 | Livery atlas file | 4 MiB each |
 | Numbers atlas file | 2 MiB each |
 | Window mask file | 1 MiB |
@@ -359,8 +392,8 @@ A package must be free to distribute:
 
 ## 10. Not in spec 1
 
-Planned as later additions, when needed: liveries mapped by UV coordinates instead of projection, different front
-and rear wheels, levels of detail, moving parts, textures on chassis materials, other atlas sizes.
+Planned as later additions, when needed: liveries mapped by UV coordinates instead of projection, levels
+of detail, moving parts, textures on chassis materials, other atlas sizes.
 
 ## Appendix A: how the reference loader draws the roles
 
@@ -392,6 +425,7 @@ do not. The limits of 5.5 are checked with an allowance of 1 µm for rounding.
 | `id-mismatch` | error | `id` differs from the file or folder name (3, 4.1). |
 | `class-unknown` | error | The class of the package has no class file (4.1). |
 | `class-envelope` | error | The envelope of a class does not fit its livery window (3). |
+| `class-livery-scale` | warning | The livery window of a class is not in the ratio 4 : 2 : 1 (3). |
 | `file-missing` | error | A file named by the manifest does not exist (4). |
 | `file-type` | error | A file is not what its extension says (4.2). |
 | `file-size` | error | A file or the package is larger than its limit (7). |
@@ -408,6 +442,7 @@ do not. The limits of 5.5 are checked with an allowance of 1 µm for rounding.
 | `shell-height` | error | The painted shell sits too high (5.5). |
 | `not-centered` | error | The painted shell is not centered on the car (5.5). |
 | `wheel-well` | error | The painted shell reaches into a wheel (5.5). |
+| `rear-wheel` | error | `models.rear_wheel` is missing although the class has `rear`, or present although it has not (4.1). |
 | `wheel-radius` | error | The wheel has a wrong radius or is not centered on its axis (5.6). |
 | `wheel-width` | error | The wheel has a wrong width or is not centered across (5.6). |
 | `wheel-face` | warning | The disc seems to face +X (5.6). |
@@ -419,4 +454,4 @@ do not. The limits of 5.5 are checked with an allowance of 1 µm for rounding.
 | `shell-center` | warning | `shell_center` lies outside the painted shell, or the shell has no inner faces (6.5). |
 | `preview` | error | The preview is not a JPEG or PNG within the limits (7). |
 | `extra-file` | warning | The package holds a file the manifest does not name (4). |
-| `bundled` | error | With `--bundled`: a package in this repository lacks a preview or is not CC BY 4.0 (9). |
+| `bundled` | error | With `--bundled`: a package in this repository lacks a preview, is not CC BY 4.0 (9) or is made for a draft class (3). |

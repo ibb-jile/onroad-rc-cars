@@ -42,6 +42,10 @@ const WINDOWS_SIZE := Vector2i(2048, 1024)  # window mask [px], SPEC 6.4
 ## Message of the last failed try_load() / try_class() (with the path of the file), "" after a success.
 static var last_error := ""
 
+## Draft classes (SPEC 3, `draft`) are refused, so that a game never offers a car whose dimensions may still change.
+## Development tools set this to true before loading anything.
+static var allow_drafts := false
+
 static var _root := ""           # module root, "" = derive from the location of this script
 static var _packs := {}          # id -> CarPack
 static var _classes := {}        # class id -> Dictionary
@@ -316,8 +320,17 @@ static func _check_class(d: Dictionary, path: String, class_id: String) -> Strin
 	e = _check_all(d["footprint"], [["length", "pos"], ["width", "pos"]], path + " (footprint)")
 	if e != "":
 		return e
-	return _check_all(d["livery_box"], [["front", "num"], ["length", "pos"], ["width", "pos"], ["height", "pos"]],
+	e = _check_all(d["livery_box"], [["front", "num"], ["length", "pos"], ["width", "pos"], ["height", "pos"]],
 			path + " (livery_box)")
+	if e != "":
+		return e
+	if d.has("rear"):
+		e = _check_all(d["rear"], [["half_track", "pos"], ["wheel_radius", "pos"], ["wheel_width", "pos"]], path + " (rear)")
+		if e != "":
+			return e
+	if d.get("draft") == true and not allow_drafts:
+		return "CarPack: file %s: class \"%s\" is a draft and cannot be used yet" % [path, class_id]
+	return ""
 
 ## Reads a JSON file: a Dictionary, or a String with the error message.
 static func _read_json(path: String) -> Variant:
@@ -353,6 +366,11 @@ func _load(pack_id: String, folder: String) -> String:
 		return e
 	var files: Array = [["models.body", manifest["models"]["body"]], ["models.wheel", manifest["models"]["wheel"]],
 			["windows", manifest["windows"]]]
+	if (manifest["models"] as Dictionary).has("rear_wheel"):
+		e = _check(manifest["models"], "rear_wheel", "str", path + " (models)")
+		if e != "":
+			return e
+		files.append(["models.rear_wheel", manifest["models"]["rear_wheel"]])
 	for l in manifest["liveries"]:
 		var lp := path + " (liveries)"
 		e = _check_all(l, [["id", "str"], ["file", "str"], ["numbers", "dict"]], lp)
@@ -373,6 +391,8 @@ func _load(pack_id: String, folder: String) -> String:
 	klass = try_class(str(manifest["class"]))
 	if klass.is_empty():
 		return last_error
+	if klass.has("rear") and not (manifest["models"] as Dictionary).has("rear_wheel"):
+		return "CarPack: file %s (models) has no key \"rear_wheel\"" % path
 	return ""
 
 ## Cheap checks of a package outside the project, without decoding anything: file sizes against the limits of
@@ -383,6 +403,8 @@ func _quick_check() -> String:
 		[str(manifest["models"]["body"]), MAX_BODY_BYTES, "glb", Vector2i.ZERO],
 		[str(manifest["models"]["wheel"]), MAX_WHEEL_BYTES, "glb", Vector2i.ZERO],
 		[str(manifest["windows"]), MAX_WINDOWS_BYTES, "png", WINDOWS_SIZE]]
+	if has_rear_wheel():
+		items.append([str(manifest["models"]["rear_wheel"]), MAX_WHEEL_BYTES, "glb", Vector2i.ZERO])
 	for l in manifest["liveries"]:
 		items.append([str(l["file"]), MAX_LIVERY_BYTES, "png", livery_atlas()])
 		items.append([str(l["numbers"]["atlas"]), MAX_NUMBERS_BYTES, "png", NUMBERS_SIZE])
@@ -424,6 +446,7 @@ static func _be32(b: PackedByteArray, at: int) -> int:
 func wheelbase() -> float:
 	return float(klass["wheelbase"])
 
+## Front wheels; of all four wheels when the class has no `rear` (the same holds for wheel_radius and wheel_width).
 func half_track() -> float:
 	return float(klass["half_track"])
 
@@ -432,6 +455,27 @@ func wheel_radius() -> float:
 
 func wheel_width() -> float:
 	return float(klass["wheel_width"])
+
+## True when the class has different front and rear wheels (SPEC 3, `rear`).
+func has_rear_wheel() -> bool:
+	return klass.has("rear")
+
+func rear_half_track() -> float:
+	return float(klass["rear"]["half_track"]) if has_rear_wheel() else half_track()
+
+func rear_wheel_radius() -> float:
+	return float(klass["rear"]["wheel_radius"]) if has_rear_wheel() else wheel_radius()
+
+func rear_wheel_width() -> float:
+	return float(klass["rear"]["wheel_width"]) if has_rear_wheel() else wheel_width()
+
+## Center of wheel `i` (0 front left, 1 front right, 2 rear left, 3 rear right) in body coordinates. All four tires
+## stand on the same plane, so a larger rear wheel has its center above y = 0.
+func wheel_center(i: int) -> Vector3:
+	var side := 1.0 if i % 2 == 1 else -1.0
+	if i < 2:
+		return Vector3(side * half_track(), 0.0, 0.0)
+	return Vector3(side * rear_half_track(), rear_wheel_radius() - wheel_radius(), wheelbase())
 
 ## Height of the ground in model coordinates (negative: the wheel center is at 0).
 func ground() -> float:
@@ -534,6 +578,8 @@ func load_resources() -> String:
 		return _res_error
 	var err := ""
 	var list: Array = [str(manifest["models"]["body"]), str(manifest["models"]["wheel"]), str(manifest["windows"])]
+	if has_rear_wheel():
+		list.append(str(manifest["models"]["rear_wheel"]))
 	for i in livery_count():
 		list.append(str(_livery(i)["file"]))
 		list.append(str(_livery(i)["numbers"]["atlas"]))
@@ -551,6 +597,12 @@ func body_scene() -> PackedScene:
 
 func wheel_scene() -> PackedScene:
 	return _load_res(str(manifest["models"]["wheel"])) as PackedScene
+
+## The rear wheel; the same scene as wheel_scene() when the class has no `rear`.
+func rear_wheel_scene() -> PackedScene:
+	if not has_rear_wheel():
+		return wheel_scene()
+	return _load_res(str(manifest["models"]["rear_wheel"])) as PackedScene
 
 func livery_texture(i := 0) -> Texture2D:
 	return _load_res(str(_livery(i)["file"])) as Texture2D

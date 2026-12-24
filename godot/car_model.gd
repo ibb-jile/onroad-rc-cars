@@ -110,11 +110,12 @@ func _init(pack_or_id: Variant = CarPack.DEFAULT_ID) -> void:
 	add_child(body)
 	_apply_materials(body, mats)
 	var wheel_scene: PackedScene = pack.wheel_scene()
+	var rear_wheel_scene: PackedScene = pack.rear_wheel_scene()
 	for i in 4:
 		var w := Node3D.new()
 		w.name = "Wheel%d" % i
 		add_child(w)  # the transform is set globally from physics
-		var inst: Node3D = wheel_scene.instantiate()
+		var inst: Node3D = (wheel_scene if i < 2 else rear_wheel_scene).instantiate()
 		if i % 2 == 1:
 			inst.rotation.y = PI   # right wheels: disc outwards (+x)
 		w.add_child(inst)
@@ -249,9 +250,8 @@ func chassis_meshes() -> Array[MeshInstance3D]:
 			n = n.get_parent()
 	return out
 
-## Puts the four wheel pivots where the class has its wheels, relative to the model (x = -/+ half track, z = 0 at the
-## front axle and wheelbase at the rear axle), for viewers and screenshots.
+## Puts the four wheel pivots where the class has its wheels, relative to the model (CarPack.wheel_center), for
+## viewers and screenshots.
 func place_wheels_at_rest() -> void:
 	for i in 4:
-		var x := pack.half_track() if i % 2 == 1 else -pack.half_track()
-		wheels[i].transform = Transform3D(Basis(), Vector3(x, 0.0, 0.0 if i < 2 else pack.wheelbase()))
+		wheels[i].transform = Transform3D(Basis(), pack.wheel_center(i))
