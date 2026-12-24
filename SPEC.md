@@ -77,9 +77,9 @@ The other classes are drafts:
 
 | Class | Car | Wheelbase | Front wheel radius × width, half track | Rear wheel |
 |---|---|---|---|---|
-| `lmp12` | 1/12 prototype pan car | 0.201 | 0.02025 × 0.026, 0.0705 | 0.02075 × 0.038, 0.067 |
-| `gt12` | 1/12 GT pan car | 0.201 | 0.02025 × 0.026, 0.0705 | 0.02075 × 0.038, 0.067 |
-| `formula10` | 1/10 formula car, open wheels | 0.264 | 0.031 × 0.03, 0.08 | 0.031 × 0.04, 0.0725 |
+| `lmp12` | 1/12 prototype pan car | 0.198 | 0.02025 × 0.026, 0.0705 | 0.02075 × 0.038, 0.067 |
+| `gt12` | 1/12 GT pan car | 0.198 | 0.02025 × 0.026, 0.0705 | 0.02075 × 0.038, 0.067 |
+| `formula10` | 1/10 formula car, open wheels | 0.264 | 0.0295 × 0.026, 0.077 | 0.031 × 0.038, 0.0735 |
 | `pro10` | 1/10 pan car, 235 mm | 0.260 | 0.028 × 0.029, 0.093 | 0.029 × 0.0515, 0.09125 |
 | `gte8` | 1/8 electric GT car | 0.325 | 0.0495 × 0.042, 0.129 | the same |
 
