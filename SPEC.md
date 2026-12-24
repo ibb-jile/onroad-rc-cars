@@ -77,13 +77,13 @@ The other classes are drafts:
 
 | Class | Car | Wheelbase | Front wheel radius × width, half track | Rear wheel |
 |---|---|---|---|---|
-| `lmp12` | 1/12 prototype pan car | 0.201 | 0.0205 × 0.023, 0.0725 | 0.021 × 0.033, 0.0675 |
-| `gt12` | 1/12 GT pan car | 0.201 | 0.0205 × 0.023, 0.0725 | 0.021 × 0.033, 0.0675 |
-| `formula10` | 1/10 formula car, open wheels | 0.264 | 0.031 × 0.027, 0.0815 | 0.0315 × 0.037, 0.0765 |
-| `pro10` | 1/10 pan car, 235 mm | 0.260 | 0.024 × 0.032, 0.095 | 0.025 × 0.044, 0.090 |
-| `gte8` | 1/8 electric GT car | 0.325 | 0.0515 × 0.042, 0.127 | the same |
+| `lmp12` | 1/12 prototype pan car | 0.201 | 0.02025 × 0.026, 0.0705 | 0.02075 × 0.038, 0.067 |
+| `gt12` | 1/12 GT pan car | 0.201 | 0.02025 × 0.026, 0.0705 | 0.02075 × 0.038, 0.067 |
+| `formula10` | 1/10 formula car, open wheels | 0.264 | 0.031 × 0.03, 0.08 | 0.031 × 0.04, 0.0725 |
+| `pro10` | 1/10 pan car, 235 mm | 0.260 | 0.028 × 0.029, 0.093 | 0.029 × 0.0515, 0.09125 |
+| `gte8` | 1/8 electric GT car | 0.325 | 0.0495 × 0.042, 0.129 | the same |
 
-**Drafts.** A class with `draft` has no physics model yet and many of its dimensions are estimates; `x-sources` in
+**Drafts.** A class with `draft` has no physics model yet and some of its dimensions are estimates; `x-sources` in
 the class file says which. They may change without a new spec number, and a body made for them may then have to be
 changed too. A package of a draft class can be checked with the validator, but it cannot be bundled in this
 repository and the loader refuses it. When the dimensions are final, the key is removed and the class is fixed like

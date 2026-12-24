@@ -5,15 +5,15 @@
   "draft": true,
   "scale": 10,
   "wheelbase": 0.26,
-  "half_track": 0.095,
-  "wheel_radius": 0.024,
-  "wheel_width": 0.032,
-  "rear": {"half_track": 0.09, "wheel_radius": 0.025, "wheel_width": 0.044},
+  "half_track": 0.093,
+  "wheel_radius": 0.028,
+  "wheel_width": 0.029,
+  "rear": {"half_track": 0.09125, "wheel_radius": 0.029, "wheel_width": 0.0515},
   "wheel_tolerance": {"radius": 0.0005, "width": 0.002},
-  "ground": -0.024,
+  "ground": -0.028,
   "footprint": {"length": 0.4, "width": 0.235},
   "body_envelope": {"front": 0.09, "length": 0.452, "width": 0.242, "height": 0.1, "clearance": 0.003, "shell_bottom_max": 0.02},
   "livery_box": {"front": 0.108, "length": 0.488, "width": 0.244, "height": 0.122},
   "livery_atlas": [2048, 2560],
-  "x-sources": "wheelbase: middle of the manufacturer range; body length and width: manufacturer data; wheels and tracks: estimate; the rest: estimate"
+  "x-sources": "overall width over the wheels: manufacturer data; tire widths: tires on sale; tire diameters: manufacturer data of a 200 mm pan car; wheelbase: estimate; body length and width: manufacturer data; footprint: estimate"
 }

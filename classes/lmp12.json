@@ -5,15 +5,15 @@
   "draft": true,
   "scale": 12,
   "wheelbase": 0.201,
-  "half_track": 0.0725,
-  "wheel_radius": 0.0205,
-  "wheel_width": 0.023,
-  "rear": {"half_track": 0.0675, "wheel_radius": 0.021, "wheel_width": 0.033},
+  "half_track": 0.0705,
+  "wheel_radius": 0.02025,
+  "wheel_width": 0.026,
+  "rear": {"half_track": 0.067, "wheel_radius": 0.02075, "wheel_width": 0.038},
   "wheel_tolerance": {"radius": 0.0005, "width": 0.002},
-  "ground": -0.0205,
+  "ground": -0.02025,
   "footprint": {"length": 0.29, "width": 0.172},
   "body_envelope": {"front": 0.072, "length": 0.332, "width": 0.176, "height": 0.074, "clearance": 0.003, "shell_bottom_max": 0.02},
   "livery_box": {"front": 0.082, "length": 0.36, "width": 0.18, "height": 0.09},
   "livery_atlas": [2048, 2560],
-  "x-sources": "wheelbase: manufacturer data; wheels and tracks: estimate; width limit and ground clearance: race rules; body: manufacturer data of similar bodies; the rest: estimate"
+  "x-sources": "wheelbase, overall width over the wheels, tire diameters on carpet: manufacturer data; tire widths: tires on sale, new; ground clearance and width limit: race rules; body size: manufacturer data of similar bodies; footprint: estimate"
 }

@@ -5,15 +5,15 @@
   "draft": true,
   "scale": 12,
   "wheelbase": 0.201,
-  "half_track": 0.0725,
-  "wheel_radius": 0.0205,
-  "wheel_width": 0.023,
-  "rear": {"half_track": 0.0675, "wheel_radius": 0.021, "wheel_width": 0.033},
+  "half_track": 0.0705,
+  "wheel_radius": 0.02025,
+  "wheel_width": 0.026,
+  "rear": {"half_track": 0.067, "wheel_radius": 0.02075, "wheel_width": 0.038},
   "wheel_tolerance": {"radius": 0.0005, "width": 0.002},
-  "ground": -0.0205,
+  "ground": -0.02025,
   "footprint": {"length": 0.325, "width": 0.172},
   "body_envelope": {"front": 0.085, "length": 0.372, "width": 0.178, "height": 0.1, "clearance": 0.003, "shell_bottom_max": 0.02},
   "livery_box": {"front": 0.088, "length": 0.38, "width": 0.19, "height": 0.095},
   "livery_atlas": [2048, 2560],
-  "x-sources": "wheelbase and body length: manufacturer data; wheels and tracks: estimate; width limit and ground clearance: race rules; the rest: estimate"
+  "x-sources": "the chassis of lmp12 (GT bodies on a prototype pan car; national GT classes with a 165 mm limit are not covered); body length: manufacturer data; the rest: estimate"
 }
